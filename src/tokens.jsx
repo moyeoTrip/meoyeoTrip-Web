@@ -20,6 +20,7 @@ const MOYEO_THEME_CSS = `
   --moyeo-text-700: #2F3A35;
   --moyeo-text-500: #5A6761;
   --moyeo-text-400: #8A948E;
+  --moyeo-deadline-text: #87530D;
   --moyeo-text-300: #B5BCB5;
   --moyeo-status: #111111;
   --moyeo-shadow-l1: 0 1px 2px rgba(15,23,20,0.04);
@@ -89,6 +90,7 @@ const MOYEO_THEME_CSS = `
   --moyeo-text-700: #D8E2DC;
   --moyeo-text-500: #A7B6AE;
   --moyeo-text-400: #7D8D85;
+  --moyeo-deadline-text: #FF7550;
   --moyeo-text-300: #5F6F67;
   --moyeo-status: #F8FBF8;
   --moyeo-shadow-l1: 0 1px 2px rgba(0,0,0,0.28);
@@ -141,6 +143,18 @@ const MOYEO_THEME_CSS = `
 html, body {
   background: var(--moyeo-canvas-bg) !important;
   color: var(--moyeo-text-900);
+}
+
+/* 12 검색은 지우기 버튼을 직접 그린다 — 브라우저 기본 X 까지 나오면 두 개가 된다. */
+[data-testid="search-input"]::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* 빈 입력칸의 안내 글자. 정하지 않으면 브라우저마다 다른 회색이고, 다크에서 4.5:1 을 못 넘긴다. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--moyeo-text-500);
+  opacity: 1;
 }
 
 .moyeo-theme-toggle {
@@ -286,6 +300,8 @@ const T = {
   primary400: '#4FAA74',
   primary500: '#2D8F5A',
   primary600: 'var(--moyeo-primary-600)',
+  // 작은 흰 글자를 얹는 바탕. `primary600` 은 다크에서 밝은 초록으로 뒤집혀 바탕으로 쓸 수 없다.
+  primary600Fill: '#1F7346',
   primary700: 'var(--moyeo-primary-700)',
   primary800: '#0D3C25',
   primary900: '#061E13',
@@ -331,6 +347,8 @@ const T = {
   text700: 'var(--moyeo-text-700)',
   text500: 'var(--moyeo-text-500)',
   text400: 'var(--moyeo-text-400)',
+  // 채팅방 상단 「마감 D-2」. accent500 은 흰 바탕에서 2.65:1 이라 라이트만 짙은 갈색이다 (iOS·안드와 같은 값).
+  deadlineText: 'var(--moyeo-deadline-text)',
   text300: 'var(--moyeo-text-300)',
   textInverse: '#FFFFFF',
 

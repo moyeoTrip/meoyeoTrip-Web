@@ -318,7 +318,7 @@ function ScreenProfileNickname() {
           </div>
           <div style={{ height: 12 }}/>
           <div style={{ fontSize: 14, color: T.text500, lineHeight: '22px' }}>
-            본명 대신 동물 친구로 만나요.<br/>이름을 고르면 캐릭터를 그려드릴게요.
+            본명 대신 동물 친구로 만나요.<br/>이름을 고르면 캐릭터를 그려드릴게요.<br/>한 번 정한 이름은 바꿀 수 없어요.
           </div>
           <div style={{ height: 24 }}/>
           {isRefreshing ? [0, 1, 2].map((index) => (

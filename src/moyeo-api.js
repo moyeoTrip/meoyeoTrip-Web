@@ -447,7 +447,7 @@
     myKickHistories: () => request('/api/v1/chat-rooms/my-kick-histories'),
 
     // ── 9-1. "다녀온 여행" 판정 (27-1 여행 마무리 · 27-4 코스 평가) ──
-    // `ended` 만 보면 **불발(CANCELLED) 방**이 걸린다. 실서버 내 방 목록에서 가장 최근 ended 방이
+    // `ended` 만 보면 **모집 취소(CANCELLED) 방**이 걸린다. 실서버 내 방 목록에서 가장 최근 ended 방이
     // CANCELLED 라, 27-1 이 그 방을 잡으면 companions 가 409 를 주고 화면이 통째로 비었다
     // (안드로이드가 먼저 잡은 결함 · 2026-08-30). 다녀온 여행은 `ended && status === 'CONFIRMED'` 다.
     // 서버 조건도 같다 — rateCourse 는 hasCompletedTrip 을, reviewCompanion 은 완료 여행을 요구한다.
@@ -815,6 +815,13 @@
       remember('moyeo.roomDraft', next);
       return next;
     },
+    // 나가면 아까운 입력이 있는지 (QA A-07). 등록 코스를 고르기만 한 것은 세지 않는다 —
+    // 「이 코스로 모집 만들기」로 들어오면 손대기 전부터 골라져 있다.
+    roomDraftHasInput() {
+      // `customSeed` 는 공개하지 않은 코스에서 미리 담아 둔 방문지다 — 사용자가 적은 것이 아니다.
+      const { courseType, courseId, courseTitle, courseDays, customSeed, ...typed } = api.roomDraft();
+      return Boolean(roomThumbnailState) || Object.values(typed).some((value) => value != null && value !== '');
+    },
     clearRoomDraft() {
       roomThumbnailState = null; // 사진도 함께 버린다 — 다음 모집에 지난 사진이 붙으면 안 된다
       return remember('moyeo.roomDraft', null);
@@ -962,7 +969,7 @@
     // 모집 상태 배지 문구. 15 모집 상세와 같은 표를 쓴다
     // (10 탐색 목록에 실제로 오는 값은 MOCKDATA-CANON 과 같은 진행중·확정 두 가지다).
     statusLabel(status) {
-      return { RECRUITING: '진행중', CONFIRMED: '확정', CANCELLED: '취소됨' }[status] || '';
+      return { RECRUITING: '진행중', CONFIRMED: '확정', CANCELLED: '모집 취소' }[status] || '';
     },
     // 당일 여행 시간 'HH:mm - HH:mm'. 숙박이면 서버가 둘 다 null 로 주므로 빈 문자열이다(표기 숨김).
     dayTripTimeText(room) {
@@ -1101,6 +1108,42 @@
       const days = room.tripDays;
       if (nights != null && days != null) return `${nights}박 ${days}일`;
       return '숙박';
+    },
+    // 19 모임 목록·26 내 여행 카드의 상태 글자. 확정된 모임은 모집이 끝났으니 마감 D-day 대신
+    // 확정이라고 적는다. 안드로이드 `listStatusText`·iOS 와 같은 규칙 (QA A-34).
+    roomStatusLabel(room) {
+      if (!room) return '';
+      if (room.status === 'CANCELLED') return '모집 취소';
+      if (room.ended) return '여행 종료';
+      if (room.status === 'CONFIRMED') return '여행 확정';
+      return api.deadlineLabel(room.recruitmentDDay) || '모집중';
+    },
+    // 마감까지 남은 날. 당일은 「D-0」 대신 「오늘 마감」이고, 모르거나 지난 마감은 비운다 (앱과 같은 말).
+    deadlineDday(days) {
+      if (days == null || !(days >= 0)) return '';
+      return days === 0 ? '오늘 마감' : `D-${days}`;
+    },
+    // 방의 마감까지 남은 날. 서버는 취소되거나 확정된 방에도 마감일이 지나지 않았으면 값을 준다 —
+    // 둘 다 새 신청을 받지 않는데 남은 날을 적으면 아직 신청할 수 있는 것처럼 읽히므로 비운다.
+    roomDeadlineDday(room) {
+      return !room || room.status === 'CANCELLED' || room.status === 'CONFIRMED' ? '' : api.deadlineDday(room.recruitmentDDay);
+    },
+    // 여행이 끝났는지. 마지막 날 당일은 아직 여행 중이고 그 다음 날부터 끝난 것으로 센다 (서버·두 앱과 같은 규칙).
+    roomTripEnded(room, now = new Date()) {
+      const lastDay = room?.endDate || room?.startDate;
+      if (!lastDay) return false;
+      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+      return today > String(lastDay).slice(0, 10);
+    },
+    // 「마감」을 함께 적는 자리용 — 당일 문구에는 덧붙이지 않는다.
+    deadlineLabel(days) {
+      const text = api.deadlineDday(days);
+      return !text || days === 0 ? text : `마감 ${text}`;
+    },
+    // 문장으로 적는 자리용 (18 모집 관리의 경로 안내).
+    deadlineSentence(days) {
+      if (!api.deadlineDday(days)) return '';
+      return days === 0 ? '모집은 오늘 마감돼요' : `모집 마감까지 ${days}일 남았어요`;
     },
   };
 

@@ -143,7 +143,8 @@ function Chip({ children, variant = 'neutral', size = 'sm', style, testId }) {
     primary: { bg: T.primary500, fg: '#fff', bd: T.primary500 },
     soft: { bg: T.primary50, fg: T.primary700, bd: T.primary100 },
     neutral: { bg: RF.card, fg: T.text700, bd: T.line200 },
-    accent: { bg: '#FFF1EA', fg: T.accent700, bd: '#FFE0D1' },
+    // 바탕을 고정색으로 두면 다크에서 글자만 밝아져 1.6:1 이 된다 — 글자와 바탕이 함께 뒤집히는 토큰을 쓴다.
+    accent: { bg: T.accent100, fg: T.accent700, bd: T.accent100 },
     danger: { bg: T.dangerBg, fg: T.dangerText, bd: T.dangerBg },
   };
   const v = variants[variant] || variants.neutral;
@@ -793,15 +794,15 @@ function ExploreServerRoomCard({ room, onClick, testId, onToggleFavorite }) {
       <div style={{ width: 102, height: 74, borderRadius: 9, overflow: 'hidden', flexShrink: 0, position: 'relative' }}>
         <RoomThumb src={room.thumbnail} height={74} overlay>
           {statusLabel && (
-            <span data-testid={testId ? `${testId}-status` : undefined} style={{ position: 'absolute', left: 7, bottom: 7, background: T.primary600, color: '#fff', borderRadius: 6, padding: '3px 6px', fontSize: 10, fontWeight: 800 }}>{statusLabel}</span>
+            <span data-testid={testId ? `${testId}-status` : undefined} style={{ position: 'absolute', left: 7, bottom: 7, background: T.primary100, color: T.primary700, borderRadius: 6, padding: '3px 6px', fontSize: 10, fontWeight: 800 }}>{statusLabel}</span>
           )}
-          {room.recruitmentDDay != null && (
-            <span data-testid={testId ? `${testId}-dday` : undefined} style={{ position: 'absolute', right: 7, top: 7, background: T.accent500, color: '#fff', borderRadius: 6, padding: '3px 6px', fontSize: 10, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>D-{room.recruitmentDDay}</span>
+          {window.MoyeoApi.roomDeadlineDday(room) && (
+            <span data-testid={testId ? `${testId}-dday` : undefined} style={{ position: 'absolute', right: 7, top: 7, background: T.accent100, color: T.accent700, borderRadius: 6, padding: '3px 6px', fontSize: 10, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{window.MoyeoApi.roomDeadlineDday(room)}</span>
           )}
         </RoomThumb>
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 900, lineHeight: '19px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{room.title}</div>
+        <div data-testid={testId ? `${testId}-title` : undefined} style={{ fontSize: 14, fontWeight: 900, lineHeight: '19px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{room.title}</div>
         {/* 목록 응답에 `courseTitle`·`startDate` 가 없는 방이 있다(BE-11). 값이 없으면
             **구분점만 남던** 자리다 — 「 · 섬, 자연」·「3/5명 ·  출발」. 없는 조각은 빼고 잇는다 (W-27). */}
         {(room.courseTitle || room.tags?.length > 0) && (
@@ -935,7 +936,7 @@ function ScreenExplore() {
         <div style={{ padding: '0 18px' }}>
           <div onClick={() => nav.go('search')} style={{ height: 42, borderRadius: 11, border: `1px solid ${T.line200}`, background: RF.card, boxShadow: '0 2px 7px rgba(15,23,20,0.05)', display: 'flex', alignItems: 'center', gap: 9, padding: '0 13px', cursor: 'pointer' }}>
             <Icon name="search" size={18} color={T.text500}/>
-            <span style={{ fontSize: 13, color: T.text400 }}>어디로 떠나고 싶나요?</span>
+            <span style={{ fontSize: 13, color: T.text500 }}>어디로 떠나고 싶나요?</span>
           </div>
           {/* 태그를 못 받으면 칩을 아예 그리지 않는다. 예전 폴백은 핸들러가 없는 정적 Chip 5개라
               눌러도 아무 일이 없었고, 서버에 없는 이름을 필터인 척 보여줬다 (W-93).
@@ -1375,13 +1376,23 @@ function ScreenCourseDetail() {
               if (course?.courseId != null) {
                 // 이전 초안을 먼저 비운다 — 남아 있던 집합 상세가 새 모집에 붙는다 (W-21).
                 window.MoyeoApi?.clearRoomDraft?.();
-                window.MoyeoApi?.updateRoomDraft?.({
+                // 서버는 **공개 코스만** 번호로 받는다. 공개하지 않은 코스는 방문지를 옮겨 담아
+                // 「코스 직접 만들기」로 잇는다 (QA-C06).
+                const isPrivate = course.type === 'CUSTOM';
+                window.MoyeoApi?.updateRoomDraft?.(isPrivate ? {
+                  courseType: 'CUSTOM',
+                  customSeed: {
+                    title: course.title || '',
+                    tagIds: (course.tags || []).map((tag) => tag.tagId),
+                    places: course.places || [],
+                  },
+                } : {
                   courseType: 'PUBLIC',
                   courseId: course.courseId,
                   courseTitle: course.title || '',
                   customCourse: null,
                 });
-                window.__moyeoCourseSource = 'linked';
+                window.__moyeoCourseSource = isPrivate ? 'custom' : 'linked';
               }
               nav.go('create-review');
             }}>이 코스로 모집 만들기</Btn>
@@ -1503,7 +1514,8 @@ function ScreenGroupDetail() {
     const isParticipant = myUserId != null
       && (room.participants || []).some((member) => String(member.userId) === String(myUserId));
     const joined = isHost || isParticipant;
-    const statusLabel = { RECRUITING: '진행중', CONFIRMED: '확정', CANCELLED: '취소됨' }[room.status] || room.status;
+    // 확정·취소된 모집은 새 신청을 받지 않는다 (서버 409 · 40926 / 40905).
+    const recruitmentOver = room.status !== 'RECRUITING';
     // 서버 enum 은 NONE / MALE_ONLY / FEMALE_ONLY 다 (MALE·FEMALE 아님)
     const genderLabel = { NONE: '제한 없음', MALE_ONLY: '남성만', FEMALE_ONLY: '여성만' }[room.genderRestriction] || room.genderRestriction;
     const ageLabel = room.minimumAge == null && room.maximumAge == null
@@ -1513,8 +1525,9 @@ function ScreenGroupDetail() {
     // 서버 `canApply === false` 인 경우는 (1) 취소·마감, (2) 이미 참여·신청 중,
     // (3) 성별/연령 조건 미달 셋뿐이다(`ChatRoomService.canApply`). (2)는 `joined` 로 먼저 갈라낸다.
     const applyBlockedReason = (() => {
-      if (joined || canApply !== false) return null;
-      if (room.status !== 'RECRUITING') return '모집이 끝나서 더는 신청할 수 없어요.';
+      if (joined) return null;
+      if (recruitmentOver) return '모집이 끝나서 더는 신청할 수 없어요.';
+      if (canApply !== false) return null;
       const parts = [];
       if (room.minimumAge != null && room.maximumAge != null) parts.push(`만 ${room.minimumAge}~${room.maximumAge}세`);
       else if (room.minimumAge != null) parts.push(`만 ${room.minimumAge}세 이상`);
@@ -1544,8 +1557,9 @@ function ScreenGroupDetail() {
       MANUAL: { title: '수동 승인', desc: '신청할 때 남긴 한마디를 호스트가 확인하고 수락하면 합류해요.' },
     }[room.joinApprovalMode] || null;
     const summaryCells = [
-      room.participationFee != null ? ['money', '예상 비용', `1인 ${Number(room.participationFee).toLocaleString()}원`] : null,
-      ['clock', '모집 마감', `D-${room.recruitmentDDay} · ${window.MoyeoApi.formatDate(room.recruitmentDeadlineDate)}`],
+      // 비워 둔 비용은 만들기 화면이 안내한 대로 「참가비 없음」이다 (QA A-20).
+      ['money', '예상 비용', Number(room.participationFee) > 0 ? `1인 ${Number(room.participationFee).toLocaleString()}원` : '참가비 없음'],
+      ['clock', '모집 마감', [window.MoyeoApi.roomDeadlineDday(room), window.MoyeoApi.formatDate(room.recruitmentDeadlineDate)].filter(Boolean).join(' · ')],
       ['users', '나이대', ageLabel],
       ['user', '성별', genderLabel],
     ].filter(Boolean);
@@ -1567,14 +1581,19 @@ function ScreenGroupDetail() {
                   <IconButton name="flag" ariaLabel="이 모임 신고" onClick={() => setReportOpen(true)} bg={T.overlayPanel}/>
                 </div>
               )}
-              <span style={{ position: 'absolute', left: 20, bottom: 20, color: '#fff', fontSize: 12, fontWeight: 800 }}>{statusLabel}</span>
             </RoomThumb>
             {/* 히어로 아래 38px 을 덮어 올라가는 카드. 예전 top: 246 절대 배치와 같은 위치다. */}
             <div style={{ position: 'relative', marginTop: -38, minHeight: 'calc(100% - 246px)', background: RF.card, borderRadius: '24px 24px 0 0', padding: '24px 20px 18px' }}>
               <h1 style={{ margin: 0, fontSize: 23, lineHeight: '31px', fontWeight: 900, letterSpacing: 0 }}>{room.title}</h1>
+              {/* 사진 위에 적던 상태는 이 카드에 가려 보이지 않았다. 끝난 모집만 제목 아래에서 말한다 (QA A-34 후속). */}
+              {recruitmentOver && (
+                <span data-testid={room.status === 'CANCELLED' ? 'detail-cancelled' : 'detail-confirmed'} style={{ display: 'inline-block', marginTop: 8, background: T.primary100, color: T.primary700, borderRadius: 6, padding: '4px 8px', fontSize: 12, fontWeight: 800 }}>{window.MoyeoApi.roomStatusLabel(room)}</span>
+              )}
               {room.description && <div style={{ marginTop: 8, fontSize: 13, color: T.text500, lineHeight: '19px' }}>{room.description}</div>}
               {course && (
-                <button type="button" onClick={() => nav.go('course')} style={{ width: '100%', marginTop: 12, padding: 12, borderRadius: 12, border: `1px solid ${RF.softLine}`, background: RF.card, color: T.text900, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', fontFamily: T.fontStack, cursor: 'pointer' }}>
+                /* 공개하지 않은 코스는 번호로 조회되지 않는다 — 번호를 비워 이 방의 코스로 읽게 한다.
+                   예전에는 아무것도 넘기지 않아 **앞서 보던 다른 코스**가 열릴 수 있었다 (QA-C06). */
+                <button type="button" data-testid="trip-detail-course" onClick={() => { window.MoyeoApi.selectCourse(course.type === 'CUSTOM' ? null : course.courseId); nav.go('course'); }} style={{ width: '100%', marginTop: 12, padding: 12, borderRadius: 12, border: `1px solid ${RF.softLine}`, background: RF.card, color: T.text900, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', fontFamily: T.fontStack, cursor: 'pointer' }}>
                   <span style={{ width: 34, height: 34, borderRadius: 10, background: T.primary50, display: 'grid', placeItems: 'center' }}><Icon name="map" size={17} color={T.primary600}/></span>
                   <span style={{ flex: 1 }}>
                     <b style={{ display: 'block', fontSize: 13 }}>{course.title}</b>
@@ -1608,6 +1627,8 @@ function ScreenGroupDetail() {
                       대기열이 된다는 사실을 신청 전에 알 수 없었다 (W-95). */}
                   {joined
                     ? <span style={{ color: T.primary600 }}>{isHost ? '내가 연 모임' : '참여 중'}</span>
+                    : recruitmentOver
+                      ? <span style={{ color: T.accent500 }}>모집 종료</span>
                     : roomFull
                       ? <span style={{ color: T.accent500 }}>정원 마감 · 대기열</span>
                       : canApply != null && <span style={{ color: canApply ? T.text400 : T.accent500 }}>{canApply ? '신청 가능' : '신청 불가'}</span>}
@@ -1653,11 +1674,13 @@ function ScreenGroupDetail() {
                     {/* 라벨은 iOS·안드로이드 상세와 같은 「신청 승인」이다(「신청 승인 방식」은 만들기 화면 쪽 표현). */}
                     <span style={{ display: 'block', fontSize: 10.5, color: T.text500 }}>신청 승인</span>
                     <b style={{ display: 'block', marginTop: 2, fontSize: 12.5 }}>{approvalCopy.title}</b>
-                    <span style={{ display: 'block', marginTop: 3, fontSize: 11.5, lineHeight: '17px', color: T.text500 }}>{approvalCopy.desc}</span>
+                    {/* 확정·취소된 모집에는 신청할 수 없다 — 신청하면 어떻게 되는지는 적지 않는다. */}
+                    {!recruitmentOver && <span style={{ display: 'block', marginTop: 3, fontSize: 11.5, lineHeight: '17px', color: T.text500 }}>{approvalCopy.desc}</span>}
                   </div>
                 </div>
               )}
-              {course?.type === 'CUSTOM' && (
+              {/* 확정·취소된 모집은 앞으로 확정될 일도, 경로가 바뀔 일도 없다. */}
+              {course?.type === 'CUSTOM' && !recruitmentOver && (
                 <div style={{ marginTop: 10, display: 'flex', gap: 9, alignItems: 'flex-start', padding: 12, borderRadius: 12, background: T.primary50, border: `1px solid ${T.primary100}` }}>
                   <Icon name="refresh" size={15} color={T.primary700}/>
                   <div style={{ flex: 1, fontSize: 11.5, lineHeight: '17px', color: T.primary700 }}>
@@ -1704,7 +1727,7 @@ function ScreenGroupDetail() {
                   <Btn testId="detail-open-chat" variant="primary" onClick={() => nav.go('chat')}>채팅방 열기</Btn>
                 </div>
               )
-              : <Btn variant="primary" disabled={canApply === false} onClick={() => nav.go('apply')}>{roomFull ? '대기열로 신청' : '함께 가기 신청'}</Btn>}
+              : <Btn variant="primary" disabled={recruitmentOver || canApply === false} onClick={() => nav.go('apply')}>{recruitmentOver ? '모집 종료' : roomFull ? '대기열로 신청' : '함께 가기 신청'}</Btn>}
             </div>
           </div>
           {reportOpen && (
@@ -1864,6 +1887,9 @@ function ScreenCreateReview() {
   // 로그인 상태에서는 등록된 코스 목록을 GET travel-courses/public 으로 대체한다 —
   // 17-5 에서 POST /chat-rooms 에 실제 courseId 를 실어 보내려면 서버 코스여야 한다.
   const liveMode = window.MoyeoApi?.live();
+  const customSeed = (window.MoyeoApi?.roomDraft?.() || {}).customSeed || null;
+  // 방문지가 이미 담겨 있으면 카드와 하단 버튼이 같은 동작을 같은 말로 알린다.
+  const CONFIRM_SEED_LABEL = '불러온 코스 확인하기';
   const [serverCourses, setServerCourses] = React.useState(null);
   React.useEffect(() => {
     if (!liveMode) return undefined;
@@ -1922,6 +1948,14 @@ function ScreenCreateReview() {
   }, [picked, serverCourses, visibleRows.length]);
   // 고른 코스가 없다고 알리는 자리. 아무것도 안 고른 채 「이 코스로 다음」을 누르면 여기에 적는다.
   const [pickError, setPickError] = React.useState('');
+  // 적은 것이 있으면 나가기 전에 한 번 묻는다. 다음에 들어올 때 초안을 비우므로 나가면 정말 사라진다 (QA A-07).
+  // 등록 코스를 고르기만 한 것은 세지 않는다 — 상세에서 들어오면 손대기 전부터 골라져 있다.
+  const [leaveOpen, setLeaveOpen] = React.useState(false);
+  const leaveSheet = window.useSheetA11y({ label: '모집 만들기 그만두기 확인', onClose: () => setLeaveOpen(false) });
+  const requestLeave = () => {
+    if (window.MoyeoApi?.roomDraftHasInput?.()) setLeaveOpen(true);
+    else nav.back();
+  };
   // 다음 단계로 넘기는 값 — 17-5 요약이 그대로 읽어 요청을 만든다.
   // **고른 코스가 없으면 목록 첫 줄로 대신 채우지 않는다** — 예전에는 `|| rows[0]` 이 있어서,
   // 선택 없이 「이 코스로 다음」을 눌러도 조용히 첫 코스로 모집이 만들어졌다(W-125 와 같은 뿌리).
@@ -1969,7 +2003,7 @@ function ScreenCreateReview() {
   return (
     <Phone>
       <div style={{ height: '100%', background: RF.bg, paddingTop: 46, position: 'relative' }}>
-        <Header title="모집 만들기 (1/5)" left center onBack={nav.back}/>
+        <Header title="모집 만들기 (1/5)" left center onBack={requestLeave}/>
         <div style={{ padding: '6px 20px 0', display: 'flex', justifyContent: 'space-between' }}>
           {['코스','일정','인원','세부','리뷰'].map((s, i) => (
             <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: i === 0 ? T.primary600 : T.text400 }}>
@@ -2037,11 +2071,16 @@ function ScreenCreateReview() {
             </div>
           ) : (
             <div style={{ marginTop: 20 }}>
+              {customSeed && (
+                <div data-testid="create-course-seed" style={{ marginBottom: 12, display: 'flex', gap: 9, alignItems: 'flex-start', padding: 13, borderRadius: 12, background: T.primary50, border: `1px solid ${T.primary100}` }}>
+                  <Icon name="map" size={16} color={T.primary700}/><div style={{ flex: 1, fontSize: 12, lineHeight: '18px', color: T.primary700 }}>공개하지 않은 코스라 모집용 코스를 새로 만들어요. 기존 방문지와 시각을 불러왔어요.</div>
+                </div>
+              )}
               <div style={{ borderRadius: 14, border: `1px dashed ${T.line300}`, background: RF.card, padding: 16, textAlign: 'center' }}>
                 <div style={{ width: 46, height: 46, borderRadius: 999, background: T.primary50, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}><Icon name="pin" size={22} color={T.primary600}/></div>
-                <div style={{ fontSize: 13, fontWeight: 900, marginTop: 10 }}>내 경로를 그려볼까요?</div>
-                <div style={{ fontSize: 12, color: T.text500, marginTop: 6, lineHeight: '18px' }}>방문지를 검색해 순서대로 담고, 시간만 적으면 끝이에요.<br/>최소 2개 · 최대 20개</div>
-                <div style={{ marginTop: 12 }}><Btn variant="secondary" full icon="plus" onClick={() => nav.go('custom-course')}>코스 만들기 시작</Btn></div>
+                <div style={{ fontSize: 13, fontWeight: 900, marginTop: 10 }}>{customSeed ? customSeed.title : '내 경로를 그려볼까요?'}</div>
+                <div style={{ fontSize: 12, color: T.text500, marginTop: 6, lineHeight: '18px' }}>{customSeed ? `방문지 ${customSeed.places.length}곳` : <>방문지를 검색해 순서대로 담고, 시간만 적으면 끝이에요.<br/>최소 2개 · 최대 20개</>}</div>
+                <div style={{ marginTop: 12 }}><Btn variant="secondary" full icon={customSeed ? 'map' : 'plus'} onClick={() => nav.go('custom-course')}>{customSeed ? CONFIRM_SEED_LABEL : '코스 만들기 시작'}</Btn></div>
               </div>
               <div style={{ marginTop: 12, display: 'flex', gap: 9, alignItems: 'flex-start', padding: 13, borderRadius: 12, background: T.primary50, border: `1px solid ${T.primary100}` }}>
                 <Icon name="refresh" size={16} color={T.primary700}/><div style={{ flex: 1, fontSize: 12, lineHeight: '18px', color: T.primary700 }}>직접 만든 코스는 <b>여행이 확정되기 전까지</b> 호스트가 언제든 고칠 수 있어요. 수정하면 멤버 모두에게 알림이 가요.</div>
@@ -2059,8 +2098,20 @@ function ScreenCreateReview() {
             if (source !== 'custom' && !chosen) { setPickError('어떤 코스로 떠날지 먼저 골라 주세요.'); return; }
             setPickError('');
             nav.go(source === 'custom' ? 'custom-course' : 'create-schedule');
-          }}>{source === 'custom' ? '코스 만들러 가기' : '이 코스로 다음'}</Btn>
+          }}>{source !== 'custom' ? '이 코스로 다음' : customSeed ? CONFIRM_SEED_LABEL : '코스 만들러 가기'}</Btn>
         </div>
+        {leaveOpen && (
+          <div {...leaveSheet.rootProps} data-testid="create-leave-dialog" style={{ position: 'absolute', inset: 0, background: T.bgOverlay, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, zIndex: 20 }}>
+            <div style={{ width: '100%', maxWidth: 320, background: T.bgRaised, borderRadius: 20, padding: 22, boxShadow: T.l3 }}>
+              <div style={{ fontSize: 17, fontWeight: 900, lineHeight: '24px' }}>모집 만들기를 그만할까요?</div>
+              <div style={{ fontSize: 12.5, color: T.text500, marginTop: 10, lineHeight: '19px' }}>작성 중인 내용이 사라져요.</div>
+              <div style={{ marginTop: 18, display: 'flex', gap: 8 }}>
+                <Btn variant="ghost" testId="create-leave-confirm" style={{ color: T.dangerText }} onClick={() => { window.MoyeoApi?.clearRoomDraft?.(); nav.back(); }}>나가기</Btn>
+                <div style={{ flex: 1 }}><Btn variant="primary" full testId="create-leave-stay" style={{ background: T.primary600Fill, borderColor: T.primary600Fill }} onClick={() => setLeaveOpen(false)}>계속 작성</Btn></div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Phone>
   );
@@ -2884,7 +2935,8 @@ function ChatRoomBody() {
     const noticeCount = rawPinned + (notices?.unpinnedNotices?.length || 0);
     const latestPinned = notices?.pinnedNotices?.[0] || room.latestPinnedNotice || null;
     const conditions = [
-      room.participationFee != null ? (Number(room.participationFee) > 0 ? `1인 ${Number(room.participationFee).toLocaleString()}원` : '참가비 없음') : null,
+      // 비워 둔 비용도 모집 상세와 같이 「참가비 없음」이다. 방 정보를 받은 뒤에만 그린다 (QA A-20).
+      Number(room.participationFee) > 0 ? `1인 ${Number(room.participationFee).toLocaleString()}원` : '참가비 없음',
       room.minimumAge != null && room.maximumAge != null ? `${room.minimumAge}~${room.maximumAge}세` : null,
       { NONE: '성별 무관', MALE_ONLY: '남성만', FEMALE_ONLY: '여성만' }[room.genderRestriction] || null,
     ].filter(Boolean);
@@ -2902,13 +2954,15 @@ function ChatRoomBody() {
         <div style={{ flexShrink: 0, textAlign: 'center', fontSize: 12, color: T.text500, lineHeight: '18px', paddingBottom: 10, borderBottom: `1px solid ${RF.softLine}`, fontVariantNumeric: 'tabular-nums' }}>
           {memberList.participantCount}/{memberList.maxParticipants}명 · {window.MoyeoApi.formatDate(room.startDate)}
           {dayTripTime ? ` ${dayTripTime}` : ''} · {window.MoyeoApi.tripTypeLabel(room)}
-          {/* 불발된 방에 「마감 D-11」이 남으면 모집 중인 방과 구분되지 않는다 (W-112). */}
+          {/* 취소된 방에 「마감 D-11」이 남으면 모집 중인 방과 구분되지 않는다 (W-112). */}
           {cancelled
-            ? <> · <b style={{ color: T.dangerText }}>불발된 모임</b></>
-            : room.recruitmentDDay != null && <> · <b style={{ color: T.accent500 }}>마감 D-{room.recruitmentDDay}</b></>}
+            ? <> · <b style={{ color: T.dangerText }}>모집 취소</b></>
+            : room.status === 'CONFIRMED'
+              ? <> · <b style={{ color: T.primary700 }}>여행 확정</b></>
+            : window.MoyeoApi.deadlineLabel(room.recruitmentDDay) && <> · <b style={{ color: T.deadlineText }}>{window.MoyeoApi.deadlineLabel(room.recruitmentDDay)}</b></>}
         </div>
         {conditions.length > 0 && (
-          <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'center', gap: 6, padding: '7px 12px', borderBottom: `1px solid ${RF.softLine}`, background: RF.card }}>
+          <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 6, padding: '7px 12px', borderBottom: `1px solid ${RF.softLine}`, background: RF.card }}>
             {conditions.map((condition) => <Chip key={condition} variant="neutral">{condition}</Chip>)}
           </div>
         )}
@@ -3020,11 +3074,11 @@ function ChatRoomBody() {
               실시간 연결이 끊겼어요. 다시 연결하는 동안에는 새 메시지가 조금 늦게 보일 수 있어요.
             </div>
           )}
-          {/* 왜 못 쓰는지 **미리** 알린다. 14일은 서버가 불발 시 잡는 보관 기한이다
+          {/* 왜 못 쓰는지 **미리** 알린다. 14일은 서버가 모집 취소 시 잡는 보관 기한이다
               (`ChatRoom.kt:172` `deletionScheduledDate = now.plusDays(14)`). */}
           {cancelled && (
             <div role="status" data-testid="chat-closed-note" style={{ fontSize: 11.5, color: T.text500, marginBottom: 7, lineHeight: '17px' }}>
-              불발된 모임이라 새 글은 쓸 수 없어요. 지난 대화는 14일 동안 볼 수 있어요.
+              모집이 취소돼 새 글은 쓸 수 없어요. 지난 대화는 14일 동안 볼 수 있어요.
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -3032,7 +3086,7 @@ function ChatRoomBody() {
             <button type="button" data-testid="chat-attach" disabled={cancelled} onClick={cancelled ? undefined : () => nav.go('chat-attach')} style={{ width: 38, height: 38, borderRadius: 999, border: `1px solid ${RF.softLine}`, background: cancelled ? T.bgSubtle : RF.card, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: cancelled ? 'not-allowed' : 'pointer', flexShrink: 0 }} aria-label="첨부">
               <Icon name="plus" size={18} color={cancelled ? T.text400 : T.text700}/>
             </button>
-            <Composer value={draft} onChange={setDraft} onSend={sendServerMessage} readOnly={cancelled} placeholder={cancelled ? '불발된 모임이에요' : (sending ? '보내는 중...' : '메시지 입력')} testId="chat-composer"/>
+            <Composer value={draft} onChange={setDraft} onSend={sendServerMessage} readOnly={cancelled} placeholder={cancelled ? '모집이 취소된 모임이에요' : (sending ? '보내는 중...' : '메시지 입력')} testId="chat-composer"/>
           </div>
         </div>
         {/* 정산 카드의 「금액이 부당해요 · 신고하기」에서 열린다 — 시트는 방 전체를 덮어야 해서
@@ -3689,17 +3743,18 @@ function ScreenMyPage() {
         <RoomThumb src={room.thumbnail} height={86}/>
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-          <div style={{ fontSize: 15, fontWeight: 900, lineHeight: '20px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{room.title}</div>
-          {room.recruitmentDDay != null && <Chip variant="danger">D-{room.recruitmentDDay}</Chip>}
-          {/* 불발된 방도 `ended` 로 온다 — `ended` 만 보면 여행을 다녀온 방과 구분되지 않는다.
-              `status` 를 먼저 본다(안드 `RoomCardDisplay.statusLabel` 과 같은 규칙 · iOS IOS-F130). */}
-          {room.status === 'CANCELLED'
-            ? <Chip variant="neutral">모집 취소</Chip>
-            : room.ended ? <Chip variant="neutral">여행 종료</Chip> : null}
-        </div>
-        <div style={{ fontSize: 12.5, color: T.text500, marginTop: 5, fontWeight: 700 }}>
-          {window.MoyeoApi.formatDate(room.startDate)}{room.endDate ? ` - ${window.MoyeoApi.formatDate(room.endDate)}` : ''}
+        <div style={{ fontSize: 15, fontWeight: 900, lineHeight: '20px', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{room.title}</div>
+        {/* 배지는 날짜 줄에 둔다 — 제목 옆에 두면 목적지가 잘린다. 폭이 모자라면 배지가 통째로 다음 줄로 간다 (QA A-34 후속). */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4, marginTop: 5 }}>
+          <span style={{ fontSize: 12.5, color: T.text500, fontWeight: 700 }}>
+            {window.MoyeoApi.formatDate(room.startDate)}{room.endDate ? ` - ${window.MoyeoApi.formatDate(room.endDate)}` : ''}
+          </span>
+          {/* 취소된 방도 `ended` 로 온다 — `roomStatusLabel` 이 `status` 를 먼저 봐서
+              여행을 다녀온 방과 구분한다 (iOS IOS-F130). */}
+          <Chip
+            variant={room.ended || room.status === 'CANCELLED' ? 'neutral' : room.status === 'CONFIRMED' ? 'soft' : 'accent'}
+            style={{ flexShrink: 0 }}
+          >{window.MoyeoApi.roomStatusLabel(room)}</Chip>
         </div>
         {room.description && <div style={{ fontSize: 11.5, color: T.text500, marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{room.description}</div>}
         {room.participantCount != null && room.maxParticipants != null && (

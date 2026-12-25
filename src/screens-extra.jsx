@@ -408,7 +408,7 @@ function ScreenProfileBasic() {
         <div style={{ flex: 1 }}/>
         <div style={{ padding: '0 20px 32px', display: 'flex', gap: 8 }}>
           <Btn variant="secondary" onClick={() => nav.back()}>이전</Btn>
-          <div style={{ flex: 1 }}><Btn variant="primary" full networkAction disabled={!birthDate || !gender || submitting} onClick={submit} testId="auth-basic-submit">{submitting ? '회원 생성 중...' : '저장하고 다음'}</Btn></div>
+          <div style={{ flex: 1 }}><Btn variant="primary" full networkAction disabled={!birthDate || !gender || submitting} onClick={submit} testId="auth-basic-submit">{submitting ? '회원 생성 중...' : '다음'}</Btn></div>
         </div>
       </div>
     </Phone>
@@ -843,6 +843,11 @@ function ScreenHostManage() {
     }
     setBusyId(null);
   };
+  const cancelled = room?.status === 'CANCELLED';
+  // 서버는 취소된 모집과 끝난 여행의 신청을 자동으로 거절하지 않는다 — 그때는 안내도 적지 않는다.
+  const autoRejects = !cancelled && !window.MoyeoApi.roomTripEnded(room);
+  // 집합 정보는 여행 확정 전까지만 서버가 받는다 — 두 앱처럼 확정 뒤에도 잠근다.
+  const recruiting = room?.status === 'RECRUITING';
   // 프로필 요약 — 서버는 나이·성별만 준다. 매너 점수·여행 횟수는 신청 응답에 없어 표기하지 않는다.
   const applicantSummary = (applicant) => [
     applicant.age != null ? `${applicant.age}세` : null,
@@ -879,8 +884,14 @@ function ScreenHostManage() {
           <div style={{ fontSize: 16, fontWeight: 700 }}>{room.title}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13, color: T.text500, fontVariantNumeric: 'tabular-nums' }}>
             <span>{`${room.participantCount} / ${room.maxParticipants}명`}</span>
-            <span style={{ color: T.line300 }}>·</span>
-            <Chip variant="accent">D-{room.recruitmentDDay}</Chip>
+            {(cancelled || room.status === 'CONFIRMED') && <>
+              <span style={{ color: T.line300 }}>·</span>
+              <span data-testid={cancelled ? 'host-cancelled' : 'host-confirmed'} style={{ background: T.primary100, color: T.primary700, borderRadius: 6, padding: '4px 8px', fontSize: 12, fontWeight: 800 }}>{window.MoyeoApi.roomStatusLabel(room)}</span>
+            </>}
+            {window.MoyeoApi.roomDeadlineDday(room) && <>
+              <span style={{ color: T.line300 }}>·</span>
+              <Chip variant="accent">{window.MoyeoApi.deadlineLabel(room.recruitmentDDay)}</Chip>
+            </>}
           </div>
           <button type="button" data-testid="host-course-edit" onClick={() => nav.go('course-edit')} style={{
             width: '100%', marginTop: 14, borderRadius: 12, border: `1px solid ${T.primary100}`, background: T.primary50,
@@ -894,21 +905,27 @@ function ScreenHostManage() {
                   적어 두고, 들어가면 「등록된 코스라 경로는 고정이에요」가 떴다(W-132).
                   18-1 이 실제로 보는 조건(코스가 CUSTOM 이고 모집 중)과 같은 말을 적는다. */}
               <div style={{ fontSize: 13, fontWeight: 600, color: T.primary700 }}>{course ? `여행 경로 · 방문지 ${course.places?.length || 0}곳` : '여행 경로'}</div>
-              <div style={{ fontSize: 11, color: T.primary600, marginTop: 3 }}>
+              <div style={{ fontSize: 11, color: T.primary600, marginTop: 3, lineHeight: '16px' }}>
                 {!course
                   ? ''
                   : course.type !== 'CUSTOM'
                     ? '등록된 코스라 경로는 고정이에요 · 보기만 할 수 있어요'
+                    : cancelled
+                      ? '모집이 취소돼 경로가 잠겼어요 · 호스트 직접 코스'
                     : room.status !== 'RECRUITING'
                       ? '여행이 확정돼 경로가 잠겼어요 · 호스트 직접 코스'
-                      : `확정 전${room.recruitmentDDay != null ? `(D-${room.recruitmentDDay})` : ''}까지 수정할 수 있어요 · 호스트 직접 코스`}
+                      : <>
+                          {/* 경로를 고칠 수 있는 기준은 여행 확정이다. 모집 마감과 섞여 읽히지 않게 문장을 나눈다. */}
+                          여행 확정 전까지 경로를 수정할 수 있어요.<br/>
+                          {[window.MoyeoApi.deadlineSentence(room.recruitmentDDay), '호스트 직접 코스'].filter(Boolean).join(' · ')}
+                        </>}
               </div>
             </div>
             <Icon name="arrow" size={16} color={T.primary600}/>
           </button>
-          {/* 18-4 여행 확정/불발 · 18-5 집합 정보 수정 — 둘 다 호스트만 할 수 있고
+          {/* 18-4 여행 확정/모집 취소 · 18-5 집합 정보 수정 — 둘 다 호스트만 할 수 있고
               여기가 유일한 진입점이다 (ATTACH-COMPOSER-CANON §6-1).
-              확정·불발은 모집 중일 때만 가능하다 (서버 INVALID_CHAT_ROOM_STATUS). */}
+              확정·모집 취소는 모집 중일 때만 가능하다 (서버 INVALID_CHAT_ROOM_STATUS). */}
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             {room.status === 'RECRUITING' && (
               <button type="button" data-testid="host-trip-status" onClick={() => nav.go('trip-status')} style={{
@@ -916,9 +933,9 @@ function ScreenHostManage() {
                 color: T.text700, fontSize: 13, fontWeight: 700, fontFamily: T.fontStack, cursor: 'pointer',
               }}>여행 확정하기</button>
             )}
-            <button type="button" data-testid="host-meeting-edit" onClick={() => nav.go('meeting-edit')} style={{
+            <button type="button" data-testid="host-meeting-edit" disabled={!recruiting} onClick={() => nav.go('meeting-edit')} style={{
               flex: 1, height: 42, borderRadius: 10, border: `1px solid ${T.line200}`, background: 'transparent',
-              color: T.text700, fontSize: 13, fontWeight: 700, fontFamily: T.fontStack, cursor: 'pointer',
+              color: T.text700, opacity: recruiting ? 1 : 0.45, fontSize: 13, fontWeight: 700, fontFamily: T.fontStack, cursor: recruiting ? 'pointer' : 'default',
             }}>집합 정보 수정</button>
           </div>
           {/* 18-6 모집 내용 수정 — 화면(`ScreenRecruitEdit`)은 완성돼 있는데 `nav.go('recruit-edit')`
@@ -936,7 +953,7 @@ function ScreenHostManage() {
         <div style={{ padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: T.text700 }}>승인 대기 ({applications.length})</div>
-            <div style={{ fontSize: 11, color: T.text500 }}>48시간 후 자동 거절</div>
+            {autoRejects && <div style={{ fontSize: 11, color: T.text500 }}>48시간 후 자동 거절</div>}
           </div>
           {actionError && (
             <div role="alert" data-testid="host-application-error" style={{ marginBottom: 12, padding: '11px 13px', borderRadius: 12, background: T.bgBase, border: `1px solid ${T.danger}`, fontSize: 12.5, lineHeight: '19px', color: T.danger }}>{actionError}</div>
@@ -970,10 +987,11 @@ function ScreenHostManage() {
               {item.applicationMessage && (
                 <div style={{ fontSize: 12, color: T.text700, marginTop: 10, padding: 10, background: T.bgSubtle, borderRadius: 10, lineHeight: 1.5 }}>{item.applicationMessage}</div>
               )}
-              <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              {/* 취소된 모집에는 더 합류할 수 없다 — 누가 신청했는지만 남긴다. */}
+              {!cancelled && <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
                 <button type="button" disabled={busyId != null} data-testid={`host-reject-${item.applicationId}`} onClick={() => answerApplication(item.applicationId, false)} style={{ flex: 1, height: 40, borderRadius: 10, border: `1px solid ${T.line200}`, background: 'transparent', fontSize: 13, fontWeight: 600, color: T.text700, fontFamily: T.fontStack, cursor: 'pointer' }}>거절</button>
                 <button type="button" disabled={busyId != null} data-testid={`host-approve-${item.applicationId}`} onClick={() => answerApplication(item.applicationId, true)} style={{ flex: 1, height: 40, borderRadius: 10, border: 'none', background: T.primary500, fontSize: 13, fontWeight: 600, color: '#fff', fontFamily: T.fontStack, cursor: 'pointer' }}>승인</button>
-              </div>
+              </div>}
             </div>
           ))}
           {/* 대기열 — 「승인 대기」 바로 다음 자리다. 정원이 찬 방에서 승인한 사람이 여기 선다.
@@ -985,7 +1003,7 @@ function ScreenHostManage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 12 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: T.text700 }}>대기열 ({waitlist.length})</div>
                 {/* 문구는 REPORT-COPY-CANON 대기열 표 그대로다 — 세 플랫폼이 한 글자도 다르면 안 된다. */}
-                {waitlist.length > 0 && <div style={{ fontSize: 11, color: T.text500 }}>자리가 나면 순서대로 합류</div>}
+                {waitlist.length > 0 && !cancelled && <div style={{ fontSize: 11, color: T.text500 }}>자리가 나면 순서대로 합류</div>}
               </div>
               {waitlist.length === 0 ? (
                 <div data-testid="host-waitlist-empty" style={{ background: T.bgBase, borderRadius: 16, padding: 20, border: `1px solid ${T.line100}`, textAlign: 'center', fontSize: 13, color: T.text500, lineHeight: '20px' }}>대기 중인 사람이 없어요. 정원이 찬 뒤 승인한 신청이 이곳에 쌓여요.</div>
@@ -1124,7 +1142,8 @@ function ScreenChatList({ initialTab = 'live' }) {
   const serverWaiting = waitingData.value || null;
   const serverMode = Boolean(serverRooms || serverWaiting);
   const serverTabRooms = serverRooms ? {
-    live: serverRooms.filter((room) => !room.ended && room.status !== 'CONFIRMED'),
+    // 확정된 모임도 끝나기 전까지는 진행중에 남는다 — 화면기획 19·앱과 같은 기준 (QA A-34 후속).
+    live: serverRooms.filter((room) => !room.ended),
     fixed: serverRooms.filter((room) => !room.ended && room.status === 'CONFIRMED'),
     done: serverRooms.filter((room) => room.ended),
   } : { live: [], fixed: [], done: [] };
@@ -1163,7 +1182,7 @@ function ScreenChatList({ initialTab = 'live' }) {
         <div style={{ fontSize: 12, color: T.text500, marginTop: 3 }}>
           {window.MoyeoApi.formatDate(room.startDate)}{room.endDate ? ` - ${window.MoyeoApi.formatDate(room.endDate)}` : ''}
           {room.participantCount != null && room.maxParticipants != null ? ` · ${room.participantCount}/${room.maxParticipants}명` : ''}
-          {room.recruitmentDDay != null ? ` · 마감 D-${room.recruitmentDDay}` : room.ended ? ' · 종료' : ''}
+          {` · ${window.MoyeoApi.roomStatusLabel(room)}`}
         </div>
         {room.latestMessage?.content && <div style={{ fontSize: 13, color: T.text700, marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{room.latestMessage.content}</div>}
       </div>
@@ -1284,7 +1303,7 @@ function ScreenChatListApplied() { return <ScreenChatList initialTab="applied"/>
 const NOTIFICATION_TYPE_STYLES = {
   CHAT_ROOM_CREATED: { icon: 'users', tone: 'primary' },
   CHAT_ROOM_KICKED: { icon: 'warning', tone: 'danger' },
-  // BE-32 — 모임 진행 알림. 승격은 좋은 소식이라 기본색, 불발은 강퇴와 같은 경고색으로 둔다.
+  // BE-32 — 모임 진행 알림. 승격은 좋은 소식이라 기본색, 모집 취소는 강퇴와 같은 경고색으로 둔다.
   CHAT_ROOM_WAITLIST_PROMOTED: { icon: 'users', tone: 'primary' },
   CHAT_ROOM_CONFIRMED: { icon: 'check', tone: 'primary' },
   CHAT_ROOM_CANCELLED: { icon: 'warning', tone: 'danger' },
@@ -1444,7 +1463,7 @@ function ScreenNotifications() {
         return;
       }
       // BE-32 — 승격은 「내가 그 방의 참가자가 됐다」는 알림이라 채팅방으로 보낸다.
-      // 확정·불발은 일정이 걸린 일이라 아래 기본 경로(모집 상세)로 간다.
+      // 확정·모집 취소는 일정이 걸린 일이라 아래 기본 경로(모집 상세)로 간다.
       if (item.type === 'CHAT_ROOM_WAITLIST_PROMOTED' && item.chatRoomId != null) {
         window.MoyeoApi.selectRoom(item.chatRoomId);
         nav.go('chat');
@@ -1860,7 +1879,7 @@ function ScreenSearch() {
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>인기 검색어</div>
                     {/* 등락의 기준 시점을 적는다 — 서버 집계가 **전일 순위 대비**다 (API 스펙) */}
-                    <div style={{ fontSize: 11, color: T.text400 }}>전일 대비</div>
+                    <div style={{ fontSize: 11, color: T.text500 }}>전일 대비</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {popular.map((row) => (

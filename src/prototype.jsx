@@ -80,7 +80,7 @@
       // ATTACH-COMPOSER-CANON §6 신설 화면
       'password-reset': window.ScreenPasswordReset,     // 08-H 비밀번호 재설정
       'kick-history': window.ScreenKickHistory,         // 13-2 내보내진 기록
-      'trip-status': window.ScreenTripStatus,           // 18-4 여행 확정 / 불발 (호스트)
+      'trip-status': window.ScreenTripStatus,           // 18-4 여행 확정 / 모집 취소 (호스트)
       'meeting-edit': window.ScreenMeetingEdit,         // 18-5 집합 정보 수정 (호스트)
       'apply-cancel': window.ScreenApplyCancel,         // 19-2 참가 신청 취소 확인
       'favorite-rooms': window.ScreenFavoriteRooms,     // 26-1 찜한 모집

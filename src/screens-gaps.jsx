@@ -7,7 +7,7 @@
 //
 //   08-H  password-reset   비밀번호 재설정
 //   13-2  kick-history     내보내진 기록
-//   18-4  trip-status      여행 확정 / 불발 (호스트)
+//   18-4  trip-status      여행 확정 / 모집 취소 (호스트)
 //   18-5  meeting-edit     집합 정보 수정 (호스트)
 //   19-2  apply-cancel     참가 신청 취소 확인
 //   20-1c room-notif       이 모임 알림
@@ -386,7 +386,7 @@ function ScreenCourseRating() {
   const [reloadKey, setReloadKey] = React.useState(0);
 
   // 서버는 "확정된 여행이 끝난 방의 참가자"만 평가하게 한다. 마지막으로 고른 방이 모집 중이거나
-  // 불발(CANCELLED)이면 그대로 400 이 난다 — 27-1 과 같은 판정을 쓴다 (MoyeoApi.completedTripRoomId).
+  // 모집 취소(CANCELLED)면 그대로 400 이 난다 — 27-1 과 같은 판정을 쓴다 (MoyeoApi.completedTripRoomId).
   const [roomId, setRoomId] = React.useState(null);
   // 이미 남긴 내 별점. 서버 여행 요약의 `myCourseRating` 이다 (2026-09-14 추가).
   // 없으면 null — 「평가 전」과 「서버가 아직 이 필드를 안 준다」를 같게 다룬다.
@@ -521,12 +521,12 @@ function ScreenCourseRating() {
   );
 }
 
-// ───────── 18-4 · 여행 확정 / 불발 (호스트) ─────────
+// ───────── 18-4 · 여행 확정 / 모집 취소 (호스트) ─────────
 // 18 모집 관리에서 온다.
 //
 // **서비스에서 가장 중요한 전환인데 누르는 화면이 없었다.** 참가자가 결과를 보는
 // 20-4 확정 모먼트는 있는데, 거기 도달하는 길이 알림뿐이었다 — 즉 확정이 사용자 조작 없이
-// 저절로 일어나는 것처럼 그려져 있었다. 불발(CANCELLED)은 더 비어서, 호스트가 접는 화면도 없었다.
+// 저절로 일어나는 것처럼 그려져 있었다. 모집 취소(CANCELLED)는 더 비어서, 호스트가 접는 화면도 없었다.
 //
 // 근거: POST /api/v1/chat-rooms/{roomId}/status  { status: CONFIRMED | CANCELLED }
 //       최소 인원은 GET /chat-rooms/{roomId} 의 minimumParticipants (실서버 확인).
@@ -578,7 +578,7 @@ function ScreenTripStatus() {
       }
       // 나머지 갈래(이미 확정된 방의 409 「변경할 수 없는 여행 상태입니다.」 등)는 **그대로 둔다** —
       // 결정 ⑩ 은 소급 적용하지 않는다(QA HOST-014 의 근거가 그 문구다).
-      setError(window.userFacingError(applyError, next === 'CONFIRMED' ? '여행을 확정하지 못했어요.' : '불발 처리를 하지 못했어요.'));
+      setError(window.userFacingError(applyError, next === 'CONFIRMED' ? '여행을 확정하지 못했어요.' : '모집을 취소하지 못했어요.'));
       setBusy(false);
     }
   };
@@ -588,7 +588,7 @@ function ScreenTripStatus() {
     return <GapNotice title="여행 확정하기" status={status === 'error' ? 'error' : 'loading'} error={failure} onBack={nav.back} onRetry={() => setReloadKey((key) => key + 1)} testId="trip-status-state"/>;
   }
 
-  // 이미 확정·불발된 방은 **고를 것이 없다.** 예전에는 확정 뒤에도 확정 전과 똑같은 화면이 열려
+  // 이미 확정·취소된 방은 **고를 것이 없다.** 예전에는 확정 뒤에도 확정 전과 똑같은 화면이 열려
   // 다시 확정을 누를 수 있었고, 서버 409(「변경할 수 없는 여행 상태입니다.」)로만 막혔다(W-137).
   // 서버 `ChatRoomStatus` 는 RECRUITING · CONFIRMED · CANCELLED 세 가지다.
   if (room.status && room.status !== 'RECRUITING') {
@@ -601,7 +601,7 @@ function ScreenTripStatus() {
             <div style={{ borderRadius: 14, padding: 16, background: RF.card, border: `1px solid ${RF.softLine}`, display: 'flex', alignItems: 'center', gap: 12 }}>
               <Icon name={done ? 'check' : 'close'} size={20} color={done ? T.primary600 : T.danger}/>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 900 }}>{done ? '이미 확정한 여행이에요' : '불발 처리한 모임이에요'}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 900 }}>{done ? '이미 확정한 여행이에요' : '모집이 취소된 모임이에요'}</div>
                 <div style={{ fontSize: 11, color: T.text500, marginTop: 3 }}>{room.title}</div>
               </div>
             </div>
@@ -612,7 +612,7 @@ function ScreenTripStatus() {
                 '집합 장소·시간은 모집 관리에서 아직 고칠 수 있어요.',
               ]
               : [
-                '이 모임은 불발 처리돼 채팅방이 닫혔어요. 되돌릴 수 없어요.',
+                '모집이 취소되면서 채팅방이 닫혔어요. 되돌릴 수 없어요.',
                 '같은 코스로 새 모집을 열 수는 있어요.',
                 '채팅방은 14일 동안 읽기 전용으로 남았다가 사라져요.',
               ]}/>
@@ -632,27 +632,27 @@ function ScreenTripStatus() {
     '대기 중인 신청자에게는 마감 알림이 가요.',
     '여행 날이 되면 채팅방에 진행 위젯이 열려요.',
   ];
-  // 서버는 불발 시 채팅을 **닫기만** 한다(`ChatRoom.cancel()` — `chatClosedDateTime=now`,
+  // 서버는 모집 취소 시 채팅을 **닫기만** 한다(`ChatRoom.cancel()` — `chatClosedDateTime=now`,
   // `deletionScheduledDate=+14일`). 쓰기만 막히고 읽기는 되며, 14일 뒤에 방과 메시지가 지워진다.
   // 예전 문구 「이미 나눈 대화는 사라져요」는 **지금 사라지는 것처럼** 읽혀 틀렸다 (2026-09-13).
   const CANCEL_LINES = [
-    '불발 처리하면 채팅방이 닫혀 더는 글을 쓸 수 없어요. 되돌릴 수 없어요.',
+    '모집을 취소하면 채팅방이 닫혀 더는 글을 쓸 수 없어요. 되돌릴 수 없어요.',
     '같은 코스로 다시 모집을 열 수는 있어요.',
     '채팅방은 14일 동안 읽기 전용으로 남았다가 사라져요.',
   ];
 
-  // 확정도 불발도 되돌릴 수 없다 — 두 갈래 모두 확인 단계를 거친다.
+  // 확정도 모집 취소도 되돌릴 수 없다 — 두 갈래 모두 확인 단계를 거친다.
   if (confirming) {
     const cancelling = pick === 'CANCELLED';
     return (
       <GapConfirmSheet
         testId="trip-status-confirm"
         under={<div style={{ height: '100%', background: RF.bg }}/>}
-        title={cancelling ? '이 모임을 불발 처리할까요?' : '이 인원으로 여행을 확정할까요?'}
+        title={cancelling ? '모집을 취소할까요?' : '이 인원으로 여행을 확정할까요?'}
         desc={room.title}
         lines={cancelling ? CANCEL_LINES : CONFIRM_LINES}
         cancel="그대로 둘게요"
-        confirm={cancelling ? '모집 불발 처리' : '여행 확정하기'}
+        confirm={cancelling ? '모집 취소하기' : '여행 확정하기'}
         danger={cancelling}
         busy={busy}
         error={error}
@@ -720,7 +720,7 @@ function ScreenTripStatus() {
           <Option
             id="CANCELLED"
             icon="close"
-            title="모집 불발 처리"
+            title="모집 취소하기"
             desc="이번 여행을 접어요. 승인된 동행자와 대기 중인 신청자 모두에게 알림이 가요."
             tone="danger"
           />
@@ -736,7 +736,7 @@ function ScreenTripStatus() {
                 {enough ? '여행 확정하기' : `최소 ${minimum}명이 필요해요`}
               </Btn>
             )
-            : <Btn variant="danger" full testId="trip-status-submit" onClick={() => setConfirming(true)}>모집 불발 처리</Btn>}
+            : <Btn variant="danger" full testId="trip-status-submit" onClick={() => setConfirming(true)}>모집 취소하기</Btn>}
         </div>
       </div>
     </Phone>
@@ -1271,23 +1271,14 @@ function ScreenFavoriteRooms() {
           )}
           <div style={{ display: 'grid', gap: 10 }}>
             {rooms.map((room) => (
-              <div key={room.roomId} style={{ position: 'relative' }}>
-                <window.ExploreServerRoomCard
-                  room={room}
-                  testId={`favorite-room-${room.roomId}`}
-                  onClick={() => { window.MoyeoApi.selectRoom(room.roomId); nav.go('detail'); }}
-                />
-                <button
-                  type="button"
-                  aria-label={`${room.title} 찜 해제`}
-                  data-testid={`favorite-room-off-${room.roomId}`}
-                  disabled={busyId != null}
-                  onClick={() => unfavorite(room.roomId)}
-                  style={{ position: 'absolute', right: 12, bottom: 12, border: 0, background: 'transparent', padding: 4, cursor: 'pointer', lineHeight: 0 }}
-                >
-                  <Icon name="heart" size={19} color={T.primary500}/>
-                </button>
-              </div>
+              // 하트는 카드에 하나만 둔다. 이 목록에 있으면 찜한 모집이라 늘 켜진 모양이다.
+              <window.ExploreServerRoomCard
+                key={room.roomId}
+                room={{ ...room, favorite: true }}
+                testId={`favorite-room-${room.roomId}`}
+                onClick={() => { window.MoyeoApi.selectRoom(room.roomId); nav.go('detail'); }}
+                onToggleFavorite={() => unfavorite(room.roomId)}
+              />
             ))}
           </div>
           {rooms.length > 0 && (

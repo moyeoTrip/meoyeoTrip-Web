@@ -418,7 +418,7 @@ function ScreenCreateDetail() {
             </div>
             {approval === 'manual' && (
               <div style={{ marginTop: 10 }}>
-                <AddInfoBanner tone="warning">48시간 안에 응답하지 않은 신청은 자동으로 거절돼요. 신청자에게 이유는 보이지 않아요.</AddInfoBanner>
+                <AddInfoBanner tone="warning">48시간 안에 응답하지 않은 신청은 자동으로 거절되고, 신청자에게 응답이 없었다고 알려요. 직접 거절하면 이유는 알리지 않아요.</AddInfoBanner>
               </div>
             )}
           </div>
@@ -566,13 +566,14 @@ function ChatMenuBody() {
       ? `${window.MoyeoApi.formatTime(room.dayTripStartTime)} – ${window.MoyeoApi.formatTime(room.dayTripEndTime)}`
       : '';
     const meetingTime = room.meetingDateTime ? window.MoyeoApi.formatTime(String(room.meetingDateTime).split('T')[1]) : '';
-    // 불발된 방(서버 `ChatRoomStatus.CANCELLED`)은 더 이상 모집도 채팅도 되지 않는다
+    // 취소된 방(서버 `ChatRoomStatus.CANCELLED`)은 더 이상 모집도 채팅도 되지 않는다
     // (`ChatRoom.kt:238` `canChat()`). 이 화면은 그 사실을 어디에도 적지 않았다 (W-112).
     const cancelled = room.status === 'CANCELLED';
     const conditions = [
-      room.participationFee != null ? (Number(room.participationFee) > 0 ? `1인 ${Number(room.participationFee).toLocaleString()}원` : '참가비 없음') : null,
-      // 불발된 방에 「마감 D-11」을 남기면 아직 모집 중인 것처럼 읽힌다.
-      (!cancelled && room.recruitmentDDay != null) ? `마감 D-${room.recruitmentDDay}` : null,
+      // 비워 둔 비용도 모집 상세와 같이 「참가비 없음」이다. 방 정보를 받은 뒤에만 그린다 (QA A-20).
+      Number(room.participationFee) > 0 ? `1인 ${Number(room.participationFee).toLocaleString()}원` : '참가비 없음',
+      // 취소·확정된 방에 「마감 D-11」을 남기면 아직 모집 중인 것처럼 읽힌다.
+      cancelled ? null : room.status === 'CONFIRMED' ? '여행 확정' : window.MoyeoApi.deadlineLabel(room.recruitmentDDay),
       room.minimumAge != null && room.maximumAge != null ? `${room.minimumAge}~${room.maximumAge}세` : null,
       { NONE: '성별 무관', MALE_ONLY: '남성만', FEMALE_ONLY: '여성만' }[room.genderRestriction] || null,
     ].filter(Boolean);
@@ -591,7 +592,7 @@ function ChatMenuBody() {
             )}
             {conditions.length > 0 && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-                {conditions.map((condition) => <Chip key={condition} variant={condition.startsWith('마감') ? 'accent' : 'neutral'}>{condition}</Chip>)}
+                {conditions.map((condition) => <Chip key={condition} variant={condition.includes('마감') ? 'accent' : condition === '여행 확정' ? 'soft' : 'neutral'}>{condition}</Chip>)}
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -643,14 +644,14 @@ function ChatMenuBody() {
           {/* 18 모집 관리 — **호스트만.** 웹에는 이 화면으로 가는 앱 내 진입점이 **아예 없었다**(W-05).
               화면과 서버 동작은 멀쩡한데 길이 없어서, 호스트가 신청 승인·여행 확정·집합 정보 수정·
               모집 내용 수정을 하나도 할 수 없었다. 안드로이드도 같은 자리에 두었다.
-              불발(CANCELLED)된 방에서는 감춘다 — 승인할 신청도 확정할 여행도 남아 있지 않은데
+              취소(CANCELLED)된 방에서는 감춘다 — 승인할 신청도 확정할 여행도 남아 있지 않은데
               이 줄만 그대로 있어서 모집 중인 방과 구분되지 않았다 (W-112). */}
           {cancelled ? (
             /* 누를 곳이 아니라 상태 안내다 — 눌리지 않는 행(버튼)을 두지 않는다. */
             <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '10px 20px' }}>
               <Icon name="close" size={19} color={T.dangerText}/>
               <div>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: T.dangerText }}>불발된 모임</div>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: T.dangerText }}>모집이 취소된 모임</div>
                 <div style={{ fontSize: 11, color: T.text500, marginTop: 2 }}>새 글은 쓸 수 없고, 지난 대화는 14일 동안 볼 수 있어요</div>
               </div>
             </div>
@@ -679,7 +680,7 @@ function ChatMenuBody() {
 
           <div style={{ height: 8, background: T.bgSubtle, margin: '8px 0' }}/>
 
-          {/* 불발된 방에는 채울 자리도 대기자도 없다 — 그 안내를 그대로 두면 거짓말이 된다 (W-112). */}
+          {/* 취소된 방에는 채울 자리도 대기자도 없다 — 그 안내를 그대로 두면 거짓말이 된다 (W-112). */}
           {/* 호스트에게 「대기 중인 다음 신청자가 자동으로 합류해요」라고 말하면 안 된다 —
               호스트가 나가면 합류가 아니라 **모임이 끝난다**. 확인 화면(`leave-alert`)은 이미
               호스트·참가자를 갈라 말하는데(`screens-extra.jsx` 「호스트가 나가면 이 모임은 종료돼요」)
@@ -1266,7 +1267,7 @@ function ScreenTripMessage() {
   // 여행 전 방은 "아직 여행 전"(40915/403)이라 동행자 목록이 비어 있다 — 권한 오류가 아니다.
   const liveMode = window.MoyeoApi?.live();
   // 대상 방은 **다녀온 여행**이어야 한다 (`ended && status === 'CONFIRMED'`).
-  // 예전에는 마지막으로 고른 방을 그대로 썼는데, 그 방이 모집 중이거나 불발(CANCELLED)이면
+  // 예전에는 마지막으로 고른 방을 그대로 썼는데, 그 방이 모집 중이거나 모집 취소(CANCELLED)면
   // companions 가 409 라 화면이 통째로 비었다 — "동행자가 없다"로 잘못 읽힌다.
   // MoyeoApi.completedTripRoomId 가 고른 방을 검사하고, 아니면 가장 최근에 다녀온 여행으로 바꾼다.
   const [roomId, setRoomId] = React.useState(null);

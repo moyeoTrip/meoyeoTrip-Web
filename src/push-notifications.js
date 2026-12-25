@@ -176,7 +176,7 @@
     'CHAT_ROOM_NOTICE_POSTED',
   ];
 
-  // 확정·불발·신청 결과·마감은 일정이 걸린 일이라 모집 상세다.
+  // 확정·모집 취소·신청 결과·마감은 일정이 걸린 일이라 모집 상세다.
   const PUSH_TRIP_DETAIL_TYPES = [
     'CHAT_ROOM_CONFIRMED',
     'CHAT_ROOM_CANCELLED',

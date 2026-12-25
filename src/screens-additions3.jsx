@@ -584,9 +584,7 @@ function ScreenAccountDelete() {
     .filter((room) => !room.ended)
     .map((room) => ({
       roomId: room.roomId,
-      label: room.recruitmentDDay != null && room.recruitmentDDay >= 0
-        ? `${room.title} · D-${room.recruitmentDDay}`
-        : room.title,
+      label: [room.title, window.MoyeoApi.roomDeadlineDday(room)].filter(Boolean).join(' · '),
     })), [roomsData.value]);
   const confirmWithdraw = async () => {
     if (!liveMode) { nav.go('login'); return; }

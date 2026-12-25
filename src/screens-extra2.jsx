@@ -20,14 +20,14 @@ const FEED_WRITE_STEPS = [
   // 제목만 「대표 사진을 골라요」라 고를 수 없는 것을 고르라고 말하고 있었다 (QA WRITE-010).
   // 순서 바꾸기도 만들지 않는다 — 고른 순서가 곧 순서다.
   { step: 2, label: 'STEP 2 · 사진 선택', title: '사진을 골라요', helper: '최대 10장까지, 고른 순서대로 보여요.' },
-  { step: 3, label: 'STEP 3 · 사진 & 메모', title: '여행 어땠어요?', helper: '대부분 자동으로 채워졌어요. 한 줄만 남겨주세요.' },
+  { step: 3, label: 'STEP 3 · 사진 & 메모', title: '여행 어땠어요?', helper: '어떤 여행이었는지 한 줄만 남겨주세요.' },
   // STEP 4 의 설명은 **고른 공개 범위를 따라간다**. 예전에는 「친구에게만 공개…」로 고정이라
   // 전체공개·나만 보기를 골라도 「친구에게만 공개」라고 적혔다 — 공개 범위를 잘못 알려 주는 문장이라
   // 단순한 문구 문제가 아니다 (QA WRITE-019 · WRITE-021).
   // iOS(`FeedWriteView.swift` stepHelper)·안드로이드(`SupportScreens.kt` FeedWriteStepIntro)도
   // 같은 고정 문자열이다 — 세 플랫폼이 함께 고쳐야 한다(코디네이터 보고).
   { step: 4, label: 'STEP 4 · 공개 설정', title: '누구에게 보여줄까요?', helper: null },
-  { step: 5, label: 'STEP 5 · 최종 확인', title: '게시 전 마지막 확인이에요', helper: '사진, 경로, 멤버가 한 장의 피드처럼 구성됐어요.' },
+  { step: 5, label: 'STEP 5 · 최종 확인', title: '게시 전 마지막 확인이에요', helper: null },
 ];
 
 // 24-1~24-5 가 쓰는 서버 데이터 한 벌.
@@ -39,7 +39,7 @@ const FEED_WRITE_STEPS = [
 //   GET /chat-rooms/{roomId}/companions     → 함께 간 멤버(완료한 여행만 200)
 //
 // ⚠️ "다녀온 여행"은 `ended && status === 'CONFIRMED'` 다 (MoyeoApi.isCompletedTrip 과 같은 규칙).
-//    `ended` 만 보면 **불발(CANCELLED) 방**이 후보로 들어온다 — 안드로이드가 지금 그 상태라
+//    `ended` 만 보면 **모집 취소(CANCELLED) 방**이 후보로 들어온다 — 안드로이드가 지금 그 상태라
 //    24-1 첫 카드가 "검증용 방 0825"(CANCELLED)로 찍힌다. 따라하지 않는다.
 function useFeedWriteTrip() {
   const liveMode = window.MoyeoApi?.live();
@@ -430,8 +430,10 @@ function ScreenFeedWrite({ step = 3 }) {
   // 한 화면 안에서 서로 다른 말을 하지 않는다 (QA WRITE-019 · WRITE-021).
   const visibilityHelper = [
     (FEED_VISIBILITY_OPTIONS.find((option) => option.id === visibility) || FEED_VISIBILITY_OPTIONS[1]).hint,
-    '경로와 멤버 정보를 함께 보여줘요.',
+    `${feed.route ? '경로와 멤버' : '멤버'} 정보를 함께 보여줘요.`,
   ].join(' ');
+  // 지도를 그릴 경로가 없으면 「경로」가 들어 있다고 말하지 않는다 (QA A-24).
+  const reviewHelper = `${feed.route ? '사진, 경로, 멤버가' : '사진과 멤버가'} 한 장의 피드처럼 구성됐어요.`;
   const photos = draft.images || [];
 
   const [submitting, setSubmitting] = React.useState(false);
@@ -469,8 +471,16 @@ function ScreenFeedWrite({ step = 3 }) {
   const feedBothEmpty = feedContentWithTitle(feedTitle, content).length === 0;
   const canPublish = Boolean(liveMode && roomId && photos.length > 0 && !feedTitleOver && !feedBothEmpty);
 
+  // 고를 여행이 없으면 1단계에서 멈춘다. 예전에는 사진·글·공개 범위까지 다 채운 뒤
+  // 「게시하기」에서야 막혔다 (A-11). 문구는 iOS·안드로이드와 같다.
+  const tripMissing = Boolean(liveMode) && meta.step === 1 && !roomId;
+  const tripBlockingReason = tripMissing && feed.status === 'done' && feed.trips.length === 0
+    ? '여행이 끝난 뒤 쓸 수 있어요.'
+    : null;
+
   const goStep = (next) => {
     if (next < 1 || next > 5) return;
+    if (tripMissing && next > meta.step) return;
     nav.go(FEED_WRITE_ROUTES[next - 1]);
   };
 
@@ -535,10 +545,10 @@ function ScreenFeedWrite({ step = 3 }) {
         <div style={{ padding: '8px 20px 16px', background: T.bgBase, display: 'flex', gap: 6, borderBottom: `1px solid ${T.line100}` }}>
           {[1, 2, 3, 4, 5].map((i) => <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= meta.step ? T.primary500 : T.line100 }}/>)}
         </div>
-        <div style={{ position: 'absolute', top: 132, left: 0, right: 0, bottom: 92, overflow: 'auto', padding: '20px 20px 8px' }}>
+        <div style={{ position: 'absolute', top: 132, left: 0, right: 0, bottom: tripBlockingReason ? 118 : 92, overflow: 'auto', padding: '20px 20px 8px' }}>
           <div style={{ fontSize: 11, color: T.text500, marginBottom: 4, fontWeight: 700, letterSpacing: 0.5 }}>{meta.label}</div>
           <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.3, marginBottom: 4, letterSpacing: '-0.5px' }}>{meta.title}</div>
-          <div style={{ fontSize: 13, color: T.text500, marginBottom: 16 }}>{meta.step === 4 ? visibilityHelper : meta.helper}</div>
+          <div style={{ fontSize: 13, color: T.text500, marginBottom: 16 }}>{{ 4: visibilityHelper, 5: reviewHelper }[meta.step] || meta.helper}</div>
 
           {meta.step === 1 && (
             <>
@@ -560,11 +570,12 @@ function ScreenFeedWrite({ step = 3 }) {
           )}
           {error && <div role="alert" style={{ fontSize: 12, color: T.danger, marginTop: 4 }}>{error}</div>}
         </div>
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '12px 20px 32px', background: T.bgBase, borderTop: `1px solid ${T.line100}`, display: 'flex', gap: 8 }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '12px 20px 32px', background: T.bgBase, borderTop: `1px solid ${T.line100}`, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {tripBlockingReason && <div role="status" data-testid="feed-write-trip-reason" style={{ width: '100%', fontSize: 12, lineHeight: '18px', color: T.text500 }}>{tripBlockingReason}</div>}
           {/* 1단계에서는 앞 단계가 없다 — 글쓰기를 닫는다(헤더 X 와 같은 일). */}
           <Btn variant="ghost" disabled={submitting} onClick={() => (meta.step === 1 ? nav.back() : goStep(meta.step - 1))} testId="feed-write-prev">이전</Btn>
           <div style={{ flex: 1 }}>
-            <Btn variant="primary" full disabled={submitting} onClick={() => (isLast ? publish() : goStep(meta.step + 1))} testId="feed-write-next">
+            <Btn variant="primary" full disabled={submitting || tripMissing} onClick={() => (isLast ? publish() : goStep(meta.step + 1))} testId="feed-write-next">
               {isLast ? (submitting ? '올리는 중...' : '게시하기') : `다음 (${meta.step + 1}/5)`}
             </Btn>
           </div>

@@ -840,10 +840,16 @@ function ScreenCustomCourse() {
   // 사용자는 직접 만든 코스로 모집을 한 건도 열 수 없었다(QA 2026-09-12).
   const [courseTitle, setCourseTitle] = React.useState('');
   const [tagIds, setTagIds] = React.useState([]);
-  const tagsData = window.useTabData('create.course-tags', () => window.MoyeoApi.courseTags(), {
-    accept: (result) => Array.isArray(result) && result.length > 0,
-  });
+  // 빈 목록·어긋난 모양도 **실패로 던진다** — 조용히 버리면 상태가 idle 로 남아
+  // 아래에서 「불러오는 중」과 갈라지지 않는다.
+  const tagsData = window.useTabData('create.course-tags', () => window.MoyeoApi.courseTags().then((result) => {
+    if (!Array.isArray(result) || result.length === 0) throw new Error('코스 태그가 비어 있어요.');
+    return result;
+  }));
   const courseTags = tagsData.value || null;
+  // 실패가 **확정됐을 때만** 실패라고 말한다. 예전에는 값이 없으면 곧장 「불러오지 못했어요」라
+  // 응답을 기다리는 동안에도 오류로 보였다 (QA-C02).
+  const courseTagsFailed = tagsData.status === 'failed';
   const toggleTag = (tagId) => setTagIds((current) => (
     current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId]
   ));
@@ -860,9 +866,15 @@ function ScreenCustomCourse() {
   const liveMode = Boolean(window.MoyeoApi?.live());
   const startingCourseId = liveMode ? window.MoyeoApi.selectedCourseId() : null;
   React.useEffect(() => {
-    if (!startingCourseId) return undefined;
+    // 공개하지 않은 코스에서 들어왔으면 초안에 담아 둔 방문지로 연다 — 번호로는 조회되지 않는다 (QA-C06).
+    const seed = (window.MoyeoApi?.roomDraft?.() || {}).customSeed;
+    if (!seed && !startingCourseId) return undefined;
     let active = true;
-    window.MoyeoApi.courseDetail(startingCourseId)
+    if (seed) {
+      setCourseTitle(seed.title);
+      setTagIds(seed.tagIds);
+    }
+    (seed ? Promise.resolve(seed) : window.MoyeoApi.courseDetail(startingCourseId))
       .then((course) => {
         if (!active) return;
         const places = Array.isArray(course?.places) ? course.places : [];
@@ -1084,11 +1096,12 @@ function ScreenCustomCourse() {
                         onClick={() => toggleTag(tag.tagId)}
                         style={{
                           height: 30, padding: '0 12px', borderRadius: 999, cursor: 'pointer',
+                          display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
                           border: on ? 0 : `1px solid ${T.line200}`,
-                          background: on ? T.primary500 : 'transparent', color: on ? '#fff' : T.text700,
+                          background: on ? T.primary600Fill : 'transparent', color: on ? '#fff' : T.text700,
                           fontSize: 12, fontWeight: 800, fontFamily: T.fontStack,
                         }}
-                      >{tag.name}</button>
+                      >{on && <Icon name="check" size={12} color="#fff" strokeWidth={3}/>}{tag.name}</button>
                     );
                   })}
                 </div>
@@ -1096,11 +1109,12 @@ function ScreenCustomCourse() {
               // 태그를 못 받으면 **지어내지 않는다** — 고를 수 없다는 사실을 그대로 알린다.
               // 서버가 태그 1개 이상을 요구하므로 여기서 막히면 「계속하기」가 영영 안 눌린다 —
               // 까닭과 함께 **다시 부를 길**도 같이 둔다 (안드는 태그 줄이 통째로 사라져 까닭이 없었다).
-              : (
+              : !courseTagsFailed ? (
+                <div role="status" data-testid="custom-course-tags-loading" style={{ fontSize: 12, color: T.text500 }}>태그를 불러오는 중이에요…</div>
+              ) : (
                 <div role="alert" data-testid="custom-course-tags-error" style={{ fontSize: 12, color: T.text500 }}>
-                  태그를 불러오지 못했어요. 잠시 후{' '}
-                  <button type="button" data-testid="custom-course-tags-retry" onClick={tagsData.reload} style={{ padding: 0, border: 0, background: 'transparent', color: T.primary600, fontFamily: T.fontStack, fontSize: 12, fontWeight: 900, textDecoration: 'underline', cursor: 'pointer' }}>다시 시도</button>
-                  해 주세요.
+                  태그를 불러오지 못했어요.
+                  <button type="button" data-testid="custom-course-tags-retry" onClick={tagsData.reload} style={{ display: 'block', minWidth: 56, minHeight: 56, padding: 0, border: 0, background: 'transparent', color: T.primary600, fontFamily: T.fontStack, fontSize: 12, fontWeight: 900, textAlign: 'left', whiteSpace: 'nowrap', cursor: 'pointer' }}>다시 시도</button>
                 </div>
               )}
           </div>
@@ -1220,7 +1234,7 @@ function ScreenCustomCourse() {
           {outOfOrderDays.length > 0 && (
             <div style={{ marginTop: 16 }}>
               <AddInfoBanner>
-                {outOfOrderDays.map((day) => `Day ${day}`).join(' · ')} 의 방문 시각이 순서와 어긋나요.
+                {outOfOrderDays.map((day) => `Day ${day}`).join(' · ')}의 방문 시각이 순서와 어긋나요.
                 되짚어 가는 일정이면 그대로 두셔도 돼요.
               </AddInfoBanner>
             </div>
@@ -1267,6 +1281,17 @@ function ScreenCustomCourse() {
                     places,
                     tagIds,
                   },
+                  // 뒤로 돌아오면 이 초안으로 다시 연다 — 처음 담아 둔 코스가 고친 것을 덮지 않게 한다 (QA-C06).
+                  ...((window.MoyeoApi?.roomDraft?.() || {}).customSeed ? {
+                    customSeed: {
+                      title: courseTitle.trim(),
+                      tagIds,
+                      places: stops.map((stop) => ({
+                        contentId: stop.contentId, title: stop.name, dayNumber: stop.day, visitTime: stop.time,
+                        latitude: stop.latitude, longitude: stop.longitude,
+                      })),
+                    },
+                  } : {}),
                 });
                 nav.go('create-schedule');
               }}
@@ -1534,8 +1559,10 @@ function ScreenCreateSummary({ source }) {
         ? `최소 ${draft.minParticipants || 3}명 · 최대 ${payload.maxParticipants}명`
         : `최소 ${draft.minParticipants || 3}명`],
       ['user', '조건', `${payload.minimumAge != null && payload.maximumAge != null ? `${payload.minimumAge}~${payload.maximumAge}세 · ` : ''}${genderText}`],
-      payload.participationFee != null ? ['money', '비용', `1인 ${Number(payload.participationFee).toLocaleString()}원 (예상)`] : null,
-      ['clock', '마감', `${window.MoyeoApi.formatDate(payload.recruitmentDeadlineDate)} 23:59${dday != null ? ` · D-${dday}` : ''}`],
+      ['check', '승인', payload.joinApprovalMode === 'MANUAL' ? '수동 승인' : '자동 승인'],
+      // 비우거나 0원이면 모집 상세와 같은 말로 적는다 (QA A-20 후속).
+      ['money', '비용', Number(payload.participationFee) > 0 ? `1인 ${Number(payload.participationFee).toLocaleString()}원 (예상)` : '참가비 없음'],
+      ['clock', '마감', `${window.MoyeoApi.formatDate(payload.recruitmentDeadlineDate)} 23:59${window.MoyeoApi.deadlineDday(dday) ? ` · ${window.MoyeoApi.deadlineDday(dday)}` : ''}`],
     ].filter(Boolean)
     // 초안이 없으면 요약할 값도 없다 — 예시 일정·집합 장소를 대신 보여주지 않는다.
     : [];
@@ -2005,15 +2032,15 @@ function ScreenCourseEdit({ mode = 'custom' }) {
         // 뒤처져 있어서, 바로 아래 있는 버튼을 두고 못 한다고 말하고 있었다.
         body: '직접 만든 코스예요. 방문지를 더하거나 지우고, 순서와 방문 시각도 바꿀 수 있어요. 저장하면 멤버 모두에게 알림이 가요.',
       }
-      // **잠금 조건은 그대로 `status !== 'RECRUITING'` 이다** — 확정된 방도 불발된 방도 경로를 못 고친다.
-      // 갈라지는 건 문구뿐이다. 예전에는 불발된 방에도 「여행이 확정돼 잠겼어요」라고 말해
+      // **잠금 조건은 그대로 `status !== 'RECRUITING'` 이다** — 확정된 방도 취소된 방도 경로를 못 고친다.
+      // 갈라지는 건 문구뿐이다. 예전에는 취소된 방에도 「여행이 확정돼 잠겼어요」라고 말해
       // 접은 모임을 확정된 모임으로 읽게 했다(안드 AND-119 와 같은 결함).
       : serverRoom && serverRoom.status !== 'RECRUITING'
         ? (serverRoom.status === 'CANCELLED'
           ? {
             icon: 'lock', bg: T.warningBg, bd: T.warningBg, fg: T.warningText,
-            title: '불발된 모임이라 경로가 잠겼어요',
-            body: '이 모임은 불발 처리돼 채팅방이 닫혔어요. 경로는 더 바꿀 수 없어요. 같은 코스로 새 모집을 열 수는 있어요.',
+            title: '모집이 취소돼 경로가 잠겼어요',
+            body: '모집이 취소되면서 채팅방도 닫혔어요. 경로는 더 바꿀 수 없어요. 같은 코스로 새 모집을 열 수는 있어요.',
           }
           : {
             icon: 'clock', bg: T.warningBg, bd: T.warningBg, fg: T.warningText,
@@ -2247,7 +2274,7 @@ function ScreenCourseEdit({ mode = 'custom' }) {
           {canEdit && serverMode && outOfOrderDays.length > 0 && (
             <div data-testid="course-route-order-notice" style={{ marginTop: 12 }}>
               <AddInfoBanner>
-                {outOfOrderDays.map((day) => `Day ${day}`).join(' · ')} 의 방문 시각이 순서와 어긋나요.
+                {outOfOrderDays.map((day) => `Day ${day}`).join(' · ')}의 방문 시각이 순서와 어긋나요.
                 되짚어 가는 일정이면 그대로 두셔도 돼요.
               </AddInfoBanner>
             </div>

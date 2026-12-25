@@ -747,7 +747,7 @@ function Composer({
   // 전송만 잠근다 (W-17 · 안드 AND-62 와 같은 규칙).
   limit = 1000,
 }) {
-  // readOnly 는 **쓸 수 없는 방**(불발 등)에서 쓴다. 쓰게 해 놓고 보낸 뒤에 막으면
+  // readOnly 는 **쓸 수 없는 방**(모집 취소 등)에서 쓴다. 쓰게 해 놓고 보낸 뒤에 막으면
   // 다 쓴 글이 그대로 남은 채 서버 원문 오류만 뜬다 (웹 W-112 · 안드 AND-115).
   const text = String(value || '');
   const over = text.length - limit;

@@ -143,7 +143,7 @@ const expectedTexts = {
   "profile-image": ["프로필 설정", "내 친구를 골라주세요", "새 후보 만들기", "이 친구로 시작하기"],
   // 생년월일은 고르기 전까지 비어 있다 — 미리 채우면 사용자가 고르지 않은 날짜가 저장되고
   // 연령 확인이 무의미해진다. 진입 상태에서는 안내 문구가 보여야 한다.
-  "profile-basic": ["프로필 설정", "생년월일", "성별", "생년월일을 선택해주세요", "저장하고 다음"],
+  "profile-basic": ["프로필 설정", "생년월일", "성별", "생년월일을 선택해주세요", "이전", "다음"],
   "prof-4": ["프로필 설정", "7/8", "어떤 여행을 좋아하세요?", "여행 스타일", "관심 지역", "저장하고 프로필 만들기"],
   "profile-edit": ["프로필 수정", "여행 취향", "탭해서 바로 수정", "여행 스타일", "관심 지역"],
   "profile-taste-edit": ["여행 취향 편집", "여행 스타일과 관심 지역은 함께 저장돼요.", "취소", "저장"],
@@ -1155,7 +1155,7 @@ async function staticTests() {
   assertIncludes(additions2, ["if (score < 1) return false;"], "매기지 않은 매너 점수는 보내지 않는다");
   assertExcludes(additions2, ["MANNER_SCORE_DEFAULT"], "매너 점수 기본값을 두지 않는다");
   // 27-1 · 27-4 가 고르는 방은 **다녀온 여행**이어야 한다.
-  // `ended` 만 보면 불발(CANCELLED) 방이 걸려 companions 가 409 를 주고 화면이 빈다.
+  // `ended` 만 보면 모집 취소(CANCELLED) 방이 걸려 companions 가 409 를 주고 화면이 빈다.
   assertIncludes(api, [
     "return Boolean(room?.ended) && room?.status === 'CONFIRMED';",
     "completedTripRoomId",
@@ -1203,13 +1203,19 @@ async function staticTests() {
   assertIncludes(additions2, ["openFriendManage", "nav.go('friend-manage')"], "27-2a 친구 정리");
   assertIncludes(gaps, ["notice-delete-confirm", "MoyeoApi.deleteRoomNotice"], "20-3a 공지 삭제 확인");
   assertExcludes(extra, ["cancelServerApplication"], "19-1 은 확인 없이 바로 취소하지 않는다");
-  // 18-4 확정/불발 — 최소 인원은 서버 값(minimumParticipants)으로만 잠근다 (숫자를 지어내지 않는다).
+  // 18-4 확정/모집 취소 — 최소 인원은 서버 값(minimumParticipants)으로만 잠근다 (숫자를 지어내지 않는다).
   assertIncludes(gaps, [
     "room.minimumParticipants",
     "MoyeoApi.changeRoomStatus(roomId, next)",
     "trip-status-confirm",
-  ], "18-4 여행 확정 / 불발");
+  ], "18-4 여행 확정 / 모집 취소");
   assertIncludes(extra, ["host-trip-status", "host-meeting-edit"], "18 모집 관리에서 18-4 · 18-5 로 간다");
+  // 확정·취소된 모집은 서버가 집합 정보 수정을 막는다. 취소된 모집에는 앞으로의 처리 안내도 적지 않는다.
+  assertIncludes(extra, [
+    'data-testid="host-meeting-edit" disabled={!recruiting}',
+    "{autoRejects && <div style={{ fontSize: 11, color: T.text500 }}>48시간 후 자동 거절</div>}",
+    "{waitlist.length > 0 && !cancelled && ",
+  ], "18 모집 관리의 취소·확정 상태");
   // 20-1c — "이 모임만" 이라고 써놓고 전역 방해금지(29-2)로 보내면 안 된다.
   assertIncludes(additions2, ["label=\"알림 설정\" sub=\"이 모임의 알림만 끄기\" onClick={() => nav.go('room-notif')}"], "20-1c 이 모임 알림");
   // 31-1 — 화면을 새로 만들지 않고 role 로 가른다.
@@ -1995,6 +2001,31 @@ async function moyeoApiContractTests() {
   assert.equal(api.formatTime("9:05:30"), "09:05");
   assert.equal(api.formatTime(null), "");
 
+  // 모임 목록·내 여행 카드의 상태 글자 (QA A-34)
+  assert.equal(api.roomStatusLabel({ status: "RECRUITING", recruitmentDDay: 2 }), "마감 D-2");
+  assert.equal(api.roomStatusLabel({ status: "RECRUITING", recruitmentDDay: 0 }), "오늘 마감");
+  assert.equal(api.deadlineDday(3), "D-3");
+  assert.equal(api.deadlineDday(0), "오늘 마감");
+  assert.equal(api.roomDeadlineDday({ status: "RECRUITING", recruitmentDDay: 3 }), "D-3");
+  assert.equal(api.roomDeadlineDday({ status: "CANCELLED", recruitmentDDay: 3 }), "");
+  assert.equal(api.roomDeadlineDday({ status: "CONFIRMED", recruitmentDDay: 3 }), "");
+  // 서버는 마지막 날이 지난 여행의 신청을 자동으로 거절하지 않는다. 마지막 날 당일은 아직 여행 중이다.
+  const christmas = new Date(2026, 11, 25, 23, 59);
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-24", endDate: null }, christmas), true);
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-25", endDate: null }, christmas), false);
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-24", endDate: "2026-12-25" }, christmas), false);
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-23", endDate: "2026-12-24" }, christmas), true);
+  assert.equal(api.roomTripEnded(null, christmas), false);
+  assert.equal(api.deadlineLabel(null), "");
+  assert.equal(api.deadlineLabel(-1), "");
+  assert.equal(api.deadlineSentence(0), "모집은 오늘 마감돼요");
+  assert.equal(api.deadlineSentence(3), "모집 마감까지 3일 남았어요");
+  assert.equal(api.deadlineSentence(null), "");
+  assert.equal(api.roomStatusLabel({ status: "RECRUITING", recruitmentDDay: null }), "모집중");
+  assert.equal(api.roomStatusLabel({ status: "CONFIRMED", recruitmentDDay: 2 }), "여행 확정");
+  assert.equal(api.roomStatusLabel({ status: "CONFIRMED", ended: true }), "여행 종료");
+  assert.equal(api.roomStatusLabel({ status: "CANCELLED", ended: true, recruitmentDDay: 2 }), "모집 취소");
+
   // null 처리 — 숙박 방은 당일 여행 시간이 없고 집합 안내가 미정이면 표기가 비어야 한다.
   assert.equal(rooms[1].dayTripStartTime, null);
   assert.equal(rooms[1].dayTripEndTime, null);
@@ -2042,7 +2073,7 @@ async function moyeoApiContractTests() {
   // 상태 배지 — 15 모집 상세와 같은 표를 쓰고 모르는 값은 표기하지 않는다.
   assert.equal(api.statusLabel("RECRUITING"), "진행중");
   assert.equal(api.statusLabel("CONFIRMED"), "확정");
-  assert.equal(api.statusLabel("CANCELLED"), "취소됨");
+  assert.equal(api.statusLabel("CANCELLED"), "모집 취소");
   assert.equal(api.statusLabel(null), "");
 
   // 17 모집 만들기 — 당일치기는 endDate 없이 시간 필드를, 숙박은 endDate 만 보낸다 (에러코드 40008).
@@ -2113,8 +2144,18 @@ async function moyeoApiContractTests() {
   api.updateRoomDraft({ courseType: "PUBLIC", courseId: 21 });
   api.updateRoomDraft({ maxParticipants: 6 });
   assert.equal(JSON.stringify(api.roomDraft()), '{"courseType":"PUBLIC","courseId":21,"maxParticipants":6}');
+  assert.equal(api.roomDraftHasInput(), true, "인원을 바꿨으면 나가기 전에 묻는다");
   api.clearRoomDraft();
   assert.equal(JSON.stringify(api.roomDraft()), "{}");
+  // QA A-07: 코스를 고르기만 한 초안은 묻지 않고 나간다.
+  api.updateRoomDraft({ courseType: "PUBLIC", courseId: 21, courseTitle: "경주", courseDays: 1, customCourse: null });
+  assert.equal(api.roomDraftHasInput(), false);
+  // QA-C06: 공개하지 않은 코스에서 미리 담아 둔 방문지도 사용자가 적은 것이 아니다.
+  api.updateRoomDraft({ courseType: "CUSTOM", customSeed: { title: "경주", tagIds: [1], places: [] } });
+  assert.equal(api.roomDraftHasInput(), false);
+  api.updateRoomDraft({ startTime: "09:30" });
+  assert.equal(api.roomDraftHasInput(), true);
+  api.clearRoomDraft();
 
   // ── 20-2 첨부 5종 · 엔드포인트가 갈려 있고 본문 규칙이 서로 다르다 ──
   const call = (path, method) => requests.find((entry) => entry.path === path && (!method || entry.options.method === method));
@@ -2456,6 +2497,13 @@ async function authContractTests() {
   assert.equal(expiredWindow.MoyeoAuth.getSession(), null);
   assert.equal(expiredWindow.localStorage.values.size, 0);
 
+  // QA A-04: 세션을 지우면 앞 사람의 최근 검색어도 함께 지운다.
+  let recentCleared = 0;
+  const leaving = createWindow({ search: "?screen=home" });
+  leaving.MoyeoRecentSearches = { clear: () => { recentCleared += 1; } };
+  leaving.MoyeoAuth.clearSession();
+  assert.equal(recentCleared, 1, "세션을 지우면 최근 검색어도 지운다");
+
   // 주입 세션은 localStorage 의 기존 세션보다 우선한다 (캡처 프로필에 남은 값에 흔들리지 않는다).
   const overriding = createWindow({ search: "?screen=home&liveData=1", captureSession: captureToken });
   overriding.localStorage.setItem("moyeo.auth.session", JSON.stringify({ accessToken: "stale", refreshToken: "stale" }));
@@ -2664,6 +2712,31 @@ async function authContractTests() {
   assert.ok(flakyFailure, "5xx 는 그대로 실패다");
   assert.equal(flakyFailure.sessionExpired, undefined, "서버가 죽은 것은 세션 만료가 아니다");
   assert.equal(flakyServer.MoyeoAuth.getSession().refreshToken, "dead", "잠깐의 서버 장애로 로그아웃시키지 않는다");
+}
+
+// ── 17-4 코스 태그 — 기다리는 중을 실패로 말하지 않는다 (QA-C02) ──
+async function customCourseTagStateTests() {
+  const source = await read("src/screens-additions.jsx");
+  assertIncludes(source, [
+    "const courseTagsFailed = tagsData.status === 'failed';",
+    'data-testid="custom-course-tags-loading"',
+    'data-testid="custom-course-tags-error"',
+  ], "17-4 코스 태그 상태");
+  // 화면이 실제로 넘기는 조회 함수를 꺼내 보관소에 태운다 — 빈 목록이 idle 로 남으면 「불러오는 중」에 멈춘다.
+  const run = /useTabData\('create\.course-tags', (\(\) => [\s\S]*?\n  \})\)\);/.exec(source)?.[1];
+  assert.ok(run, "코스 태그 조회 함수를 찾아야 한다");
+  const statusAfter = async (response) => {
+    const window = { MoyeoAuth: { currentUserId: () => null }, MoyeoApi: { courseTags: response } };
+    const context = vm.createContext({ window });
+    vm.runInContext(await read("src/tab-cache.js"), context);
+    const task = window.MoyeoTabCache.load("create.course-tags", vm.runInContext(`(${run}))`, context));
+    assert.equal(window.MoyeoTabCache.snapshot("create.course-tags").status, "loading");
+    await task.catch(() => {});
+    return window.MoyeoTabCache.snapshot("create.course-tags").status;
+  };
+  assert.equal(await statusAfter(() => Promise.resolve([{ tagId: 1, name: "바다" }])), "ready");
+  assert.equal(await statusAfter(() => Promise.resolve([])), "failed", "빈 목록은 실패로 알린다");
+  assert.equal(await statusAfter(() => Promise.reject(new Error("끊김"))), "failed");
 }
 
 // ── 탭 전환 상태 보관소 (TAB-STATE-CANON R1 · R2 · R4) ──
@@ -3368,6 +3441,7 @@ async function main() {
   await ossLicenseTests();
   await authContractTests();
   await tabCacheTests();
+  await customCourseTagStateTests();
   await moyeoApiContractTests();
   await relativeTimeTests();
   await pushContractTests();

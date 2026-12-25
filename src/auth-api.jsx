@@ -101,6 +101,9 @@
       return;
     }
     localStore().removeItem(SESSION_KEY);
+    // 최근 검색어는 계정 구분 없이 기기에 남는다. 세션과 함께 지우지 않으면
+    // 다음에 로그인한 사람에게 앞 사람의 검색어가 보인다 (QA A-04).
+    window.MoyeoRecentSearches?.clear?.();
   }
 
   // ── 내 신원은 토큰에서 즉시 읽는다 (TAB-STATE-CANON R6) ──
