@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <!-- 없는 주소로 들어오면 GitHub Pages 가 이 파일을 보여 준다. 화면이 바뀌어도 주소는 늘 `/` 라서 첫 화면으로 보낸다 (QA A-42).
+       `/abc/def` 처럼 깊은 주소에서도 열리므로 여기서는 상대 주소를 쓰지 않는다. -->
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta name="robots" content="noindex"/>
+  <title>모여트립 in 경북 · Mobile Web</title>
+  <style>
+    /* 바탕과 글자색은 src/tokens.jsx 의 canvas-bg · text-900 과 같다. */
+    :root { color-scheme: light; --bg: #f0eee9; --fg: #0F1714; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { color-scheme: dark; --bg: #111715; --fg: #F4F8F5; }
+    }
+    :root[data-theme="dark"] { color-scheme: dark; --bg: #111715; --fg: #F4F8F5; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: var(--bg); color: var(--fg);
+      font: 700 16px/24px "LINE Seed Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
+      word-break: keep-all;
+    }
+    a { color: inherit; padding: 12px 20px; }
+  </style>
+  <script>
+    // 앱에서 고른 화면 설정(src/client-prefs.js 와 같은 열쇠)을 따른다. 없으면 기기 설정이다.
+    try {
+      var theme = localStorage.getItem('moyeo-trip-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+    } catch (_) { /* 저장소가 막힌 브라우저 */ }
+    // replace: 뒤로 가기로 없는 주소에 되돌아오지 않는다. 이미 `/` 면 옮기지 않아 되풀이되지 않는다.
+    if (location.pathname !== '/') location.replace('/');
+  </script>
+</head>
+<body>
+  <noscript><a href="/">첫 화면으로 가기</a></noscript>
+</body>
+</html>

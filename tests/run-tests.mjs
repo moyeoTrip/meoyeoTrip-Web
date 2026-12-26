@@ -144,7 +144,7 @@ const expectedTexts = {
   // 생년월일은 고르기 전까지 비어 있다 — 미리 채우면 사용자가 고르지 않은 날짜가 저장되고
   // 연령 확인이 무의미해진다. 진입 상태에서는 안내 문구가 보여야 한다.
   "profile-basic": ["프로필 설정", "생년월일", "성별", "생년월일을 선택해주세요", "이전", "다음"],
-  "prof-4": ["프로필 설정", "7/8", "어떤 여행을 좋아하세요?", "여행 스타일", "관심 지역", "저장하고 프로필 만들기"],
+  "prof-4": ["프로필 설정", "7/8", "어떤 여행을 좋아하세요?", "여행 스타일", "관심 지역", "다음"],
   "profile-edit": ["프로필 수정", "여행 취향", "탭해서 바로 수정", "여행 스타일", "관심 지역"],
   "profile-taste-edit": ["여행 취향 편집", "여행 스타일과 관심 지역은 함께 저장돼요.", "취소", "저장"],
   terms: ["약관", "동의"],
@@ -374,6 +374,7 @@ function assertScriptOrder(html) {
 async function staticTests() {
   await Promise.all([
     fileExists("index.html"),
+    fileExists("404.html"),
     fileExists("package.json"),
     fileExists("README.md"),
     fileExists(".nojekyll"),
@@ -651,6 +652,8 @@ async function staticTests() {
     "http.server",
   ], "development server");
   assertIncludes(html, ["react@18.3.1", "@babel/standalone", "firebasejs/12.16.0", "firebase-auth-compat", "firebase-messaging-compat", "push-notifications.js", "kakao_js_sdk/2.8.1", "runtime-config.js", "src/capture-session.local.js", "LINE Seed Sans KR", "LINESeedKR-Rg.woff2", "LINESeedKR-Bd.woff2", "assets/vendor/lucide.js", "observability.js"], "index.html");
+  // 아이폰 Safari 는 16px 보다 작은 입력칸을 누르면 확대해 아래 탭을 가린다 (QA A-39·A-40).
+  assert.match(html, /@supports \(-webkit-touch-callout: none\) \{\s*input[^{]*\{\s*font-size: 16px !important;/);
   assertIncludes(authApi, [
     "/api/v1/auth/login",
     "/api/v1/auth/signup",
@@ -2016,6 +2019,18 @@ async function moyeoApiContractTests() {
   assert.equal(api.roomTripEnded({ startDate: "2026-12-24", endDate: "2026-12-25" }, christmas), false);
   assert.equal(api.roomTripEnded({ startDate: "2026-12-23", endDate: "2026-12-24" }, christmas), true);
   assert.equal(api.roomTripEnded(null, christmas), false);
+  // 신청하고 기다리는 사람에게도 canApply 는 false 다 — 「신청 불가」가 아니라 내 신청 상태를 보여 준다 (QA A-46).
+  const openRoom = { status: "RECRUITING", startDate: "2027-01-10", canApply: false, myParticipationStatus: "NONE" };
+  assert.equal(api.roomMyApplication({ ...openRoom, myParticipationStatus: "APPLIED" }).label, "승인 대기");
+  assert.equal(api.roomMyApplication({ ...openRoom, myParticipationStatus: "WAITING" }).label, "대기열");
+  assert.equal(api.roomMyApplication({ ...openRoom, status: "CONFIRMED", myParticipationStatus: "APPLIED" }), null);
+  assert.equal(api.roomMyApplication(openRoom), null);
+  assert.equal(api.roomApplyBlockedReason({ ...openRoom, myParticipationStatus: "APPLIED" }, christmas), null);
+  assert.equal(api.roomApplyBlockedReason({ ...openRoom, canApply: true }, christmas), null);
+  assert.equal(api.roomApplyBlockedReason({ ...openRoom, status: "CONFIRMED", myParticipationStatus: "APPLIED" }, christmas), "모집이 끝나서 더는 신청할 수 없어요.");
+  assert.equal(api.roomApplyBlockedReason({ ...openRoom, startDate: "2026-12-26" }, christmas), "출발 전날부터는 신청할 수 없어요.");
+  assert.equal(api.roomApplyBlockedReason({ ...openRoom, minimumAge: 25, maximumAge: 35, genderRestriction: "FEMALE_ONLY" }, christmas), "이 모집은 만 25~35세 여성만 참여할 수 있어요.");
+  assert.equal(api.roomApplyBlockedReason(openRoom, christmas), "지금은 이 모임에 신청할 수 없어요.");
   assert.equal(api.deadlineLabel(null), "");
   assert.equal(api.deadlineLabel(-1), "");
   assert.equal(api.deadlineSentence(0), "모집은 오늘 마감돼요");
@@ -3273,7 +3288,7 @@ async function clientPrefsTests() {
     "client-prefs 의 앱 버전은 package.json 의 version 과 같아야 한다",
   );
   assert.equal(fresh.window.MoyeoAppVersion.label(), packageJson.version, "실행 중에는 '(최신)' 을 붙이지 않는다");
-  assert.equal(fresh.window.MoyeoAppVersion.dialogBody(), `현재 설치된 버전은 ${packageJson.version}이에요.`);
+  assert.equal(fresh.window.MoyeoAppVersion.dialogBody(), `현재 ${packageJson.version} 버전이 설치돼 있어요.`);
 
   // 캡처 모드에서도 실제 배포 버전이다 — 스크린샷이 있지도 않은 버전(1.0.4)을 말하면 안 된다.
   const captureVersion = createWindow();
@@ -3281,7 +3296,7 @@ async function clientPrefsTests() {
   assert.equal(captureVersion.window.MoyeoAppVersion.label(), packageJson.version, "캡처에서도 실제 버전이다");
   assert.equal(
     captureVersion.window.MoyeoAppVersion.dialogBody(),
-    `현재 설치된 버전은 ${packageJson.version}이에요.`,
+    `현재 ${packageJson.version} 버전이 설치돼 있어요.`,
   );
 }
 

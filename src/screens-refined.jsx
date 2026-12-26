@@ -1521,22 +1521,10 @@ function ScreenGroupDetail() {
     const ageLabel = room.minimumAge == null && room.maximumAge == null
       ? '제한 없음'
       : `${room.minimumAge ?? ''} ~ ${room.maximumAge ?? ''}세`;
+    // 신청해 두고 기다리는 사람에게 「신청 불가」는 틀린 말이다 — 앱처럼 내 신청 상태를 먼저 말한다 (QA A-46).
+    const myApplication = joined ? null : window.MoyeoApi.roomMyApplication(room);
     // 신청 버튼을 막는 이유를 **누르기 전에** 한 줄로 말한다.
-    // 서버 `canApply === false` 인 경우는 (1) 취소·마감, (2) 이미 참여·신청 중,
-    // (3) 성별/연령 조건 미달 셋뿐이다(`ChatRoomService.canApply`). (2)는 `joined` 로 먼저 갈라낸다.
-    const applyBlockedReason = (() => {
-      if (joined) return null;
-      if (recruitmentOver) return '모집이 끝나서 더는 신청할 수 없어요.';
-      if (canApply !== false) return null;
-      const parts = [];
-      if (room.minimumAge != null && room.maximumAge != null) parts.push(`만 ${room.minimumAge}~${room.maximumAge}세`);
-      else if (room.minimumAge != null) parts.push(`만 ${room.minimumAge}세 이상`);
-      else if (room.maximumAge != null) parts.push(`만 ${room.maximumAge}세 이하`);
-      if (room.genderRestriction === 'FEMALE_ONLY') parts.push('여성');
-      else if (room.genderRestriction === 'MALE_ONLY') parts.push('남성');
-      if (parts.length > 0) return `이 모집은 ${parts.join(' ')}만 참여할 수 있어요.`;
-      return '지금은 이 모임에 신청할 수 없어요. 모집이 마감됐거나 이미 신청한 모임이에요.';
-    })();
+    const applyBlockedReason = joined ? null : window.MoyeoApi.roomApplyBlockedReason(room);
     const meetingTime = room.meetingDateTime ? window.MoyeoApi.formatTime(String(room.meetingDateTime).split('T')[1]) : '';
     const infoRows = [
       ['calendar', '일정', `${window.MoyeoApi.formatDate(room.startDate)} · ${window.MoyeoApi.tripTypeLabel(room)}`],
@@ -1627,11 +1615,13 @@ function ScreenGroupDetail() {
                       대기열이 된다는 사실을 신청 전에 알 수 없었다 (W-95). */}
                   {joined
                     ? <span style={{ color: T.primary600 }}>{isHost ? '내가 연 모임' : '참여 중'}</span>
+                    : myApplication
+                      ? <span data-testid="detail-my-application" style={{ color: T.primary600 }}>{myApplication.label}</span>
                     : recruitmentOver
-                      ? <span style={{ color: T.accent500 }}>모집 종료</span>
+                      ? <span style={{ color: T.accent700 }}>모집 종료</span>
                     : roomFull
-                      ? <span style={{ color: T.accent500 }}>정원 마감 · 대기열</span>
-                      : canApply != null && <span style={{ color: canApply ? T.text400 : T.accent500 }}>{canApply ? '신청 가능' : '신청 불가'}</span>}
+                      ? <span style={{ color: T.accent700 }}>정원 마감 · 대기열</span>
+                      : canApply != null && <span style={{ color: canApply ? T.text500 : T.accent700 }}>{canApply ? '신청 가능' : '신청 불가'}</span>}
                 </div>
                 <ProgressBar current={room.participantCount} max={room.maxParticipants}/>
               </div>
@@ -1709,8 +1699,13 @@ function ScreenGroupDetail() {
           <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '10px 18px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
             {/* 왜 못 누르는지 **버튼 위에서** 말한다 — 눌러야만 알던 실패를 미리 알린다. */}
             {applyBlockedReason && (
-              <div data-testid="detail-apply-blocked-reason" style={{ fontSize: 11.5, fontWeight: 800, color: T.accent500, lineHeight: '16px', marginBottom: 8 }}>
+              <div data-testid="detail-apply-blocked-reason" style={{ fontSize: 11.5, fontWeight: 800, color: T.accent700, lineHeight: '16px', marginBottom: 8 }}>
                 {applyBlockedReason}
+              </div>
+            )}
+            {myApplication && (
+              <div data-testid="detail-my-application-notice" style={{ fontSize: 11.5, fontWeight: 800, color: T.text700, lineHeight: '16px', marginBottom: 8 }}>
+                {myApplication.notice}
               </div>
             )}
             {favoriteError && (
@@ -1727,6 +1722,8 @@ function ScreenGroupDetail() {
                   <Btn testId="detail-open-chat" variant="primary" onClick={() => nav.go('chat')}>채팅방 열기</Btn>
                 </div>
               )
+              : myApplication
+                ? <Btn testId="detail-application-status" variant="primary" onClick={() => nav.go('chat-list-applied')}>신청 상태 보기</Btn>
               : <Btn variant="primary" disabled={recruitmentOver || canApply === false} onClick={() => nav.go('apply')}>{recruitmentOver ? '모집 종료' : roomFull ? '대기열로 신청' : '함께 가기 신청'}</Btn>}
             </div>
           </div>
@@ -1771,6 +1768,8 @@ function ScreenApplySheet() {
   const [message, setMessage] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
+  // 확정·종료된 모집이라 거절됐는지. 다시 눌러도 같은 답이라 버튼을 잠근다 (서버 409 · 40926 / 40905).
+  const [recruitmentClosed, setRecruitmentClosed] = React.useState(false);
   // 정원이 찬 방이면 이 신청은 **대기열**로 들어간다. 신청 전에 알려야 한다 (W-95).
   const [roomFull, setRoomFull] = React.useState(false);
   React.useEffect(() => {
@@ -1795,7 +1794,7 @@ function ScreenApplySheet() {
   const messageTooShort = trimmedMessage.length < APPLY_MESSAGE_MIN;
   const submit = async () => {
     if (!liveMode) { nav.go('chat'); return; }
-    if (submitting || messageTooShort) return;
+    if (submitting || recruitmentClosed || messageTooShort) return;
     setSubmitting(true);
     setError('');
     try {
@@ -1806,6 +1805,7 @@ function ScreenApplySheet() {
       nav.go(result?.result === 'JOINED' ? 'chat-list' : 'chat-list-applied');
     } catch (requestError) {
       setSubmitting(false);
+      setRecruitmentClosed(['40926', '40905'].includes(String(requestError?.code ?? '')));
       setError(window.userFacingError(requestError, '신청을 완료하지 못했어요. 잠시 후 다시 시도해주세요.'));
     }
   };
@@ -1869,7 +1869,7 @@ function ScreenApplySheet() {
               한마디는 10자 이상 적어주세요. ({trimmedMessage.length}/10)
             </div>
           )}
-          <Btn variant="primary" full disabled={submitting || (liveMode && messageTooShort)} onClick={submit} style={{ marginTop: 18 }} testId="apply-submit">{submitting ? '신청하는 중...' : '신청하기'}</Btn>
+          <Btn variant="primary" full disabled={submitting || recruitmentClosed || (liveMode && messageTooShort)} onClick={submit} style={{ marginTop: 18 }} testId="apply-submit">{recruitmentClosed ? '모집 종료' : submitting ? '신청하는 중...' : '신청하기'}</Btn>
         </div>
       </div>
     </Phone>
@@ -2048,7 +2048,7 @@ function ScreenCreateReview() {
                 {/* 목록은 있는데 검색어에 걸리는 코스가 없을 때는 그렇게 말한다 — 빈 화면으로 두지 않는다. */}
                 {Boolean(rows.length) && !visibleRows.length && (
                   <div style={{ padding: '28px 4px', textAlign: 'center', fontSize: 12.5, color: T.text500 }}>
-                    「{courseQuery.trim()}」와 맞는 코스가 없어요.
+                    「{courseQuery.trim()}」에 맞는 코스가 없어요.
                   </div>
                 )}
                 {visibleRows.map((row) => {
@@ -2590,6 +2590,13 @@ function mergeRecentChatMessages(current, incoming) {
   return chatSameMessageIds(list, merged) ? list : merged;
 }
 
+// 메시지 하나를 목록 끝에 붙인다. 내가 보낸 글은 전송 응답과 실시간 알림으로 **두 번** 오고
+// 어느 쪽이 먼저 올지 정해져 있지 않다 — 같은 번호가 있으면 붙이지 않는다 (QA A-41).
+function appendChatMessage(current, message) {
+  const list = Array.isArray(current) ? current : [];
+  return list.some((item) => String(item?.messageId) === String(message?.messageId)) ? list : [...list, message];
+}
+
 // 20 본문 — 20-2 첨부 메뉴·32 신고 시트가 "이전 화면 위에 떠 있다"고 읽히도록 배경으로도 재사용한다 (changeLog14)
 function ChatRoomBody() {
   const nav = window.useNav ? window.useNav() : { back: () => {} };
@@ -2789,11 +2796,7 @@ function ChatRoomBody() {
       // (내가 보낸 메시지는 POST 응답으로 이미 목록에 들어가 있다).
       const messageId = payload?.messageId;
       if (messageId == null) { catchUpMessages(); return; }
-      setMessages((current) => {
-        const list = current || [];
-        if (list.some((item) => String(item?.messageId) === String(messageId))) return list;
-        return [...list, payload];
-      });
+      setMessages((current) => appendChatMessage(current, payload));
       window.MoyeoTabCache?.invalidate?.(window.MoyeoTabCache.ROOM_LIST_KEYS);
     });
     return () => { active = false; offStatus(); unsubscribe(); };
@@ -2865,7 +2868,7 @@ function ChatRoomBody() {
       // (QA CHAT-012). 보낸 그 문장이 그대로 남아 있을 때만 비운다.
       setDraft((current) => (current === sent ? '' : current));
       // 응답이 생성된 메시지를 그대로 돌려주므로 목록 끝에 붙인다.
-      if (created?.messageId != null) setMessages((current) => [...(current || []), created]);
+      if (created?.messageId != null) setMessages((current) => appendChatMessage(current, created));
       else applyServerMessages((await window.MoyeoApi.roomMessages(roomId, { limit: CHAT_PAGE_SIZE }))?.messages || []);
     } catch (error) {
       setSendError(window.userFacingError(error, '메시지를 보내지 못했어요.'));

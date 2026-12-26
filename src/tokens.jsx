@@ -54,7 +54,7 @@ const MOYEO_THEME_CSS = `
   --moyeo-accent-100: #FFE4DA;
   --moyeo-accent-700: #B64227;
   --moyeo-warning-bg: #FFF1D6;
-  --moyeo-warning-text: #A67318;
+  --moyeo-warning-text: #714B12;
   --moyeo-danger-bg: #FFDDD8;
   --moyeo-danger-text: #B73520;
   /* 프로필 커버 — 다크 모드에서도 앱과 같은 어두운 초록이 되게 토큰으로 뺀다 */

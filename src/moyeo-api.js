@@ -1135,6 +1135,34 @@
       const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
       return today > String(lastDay).slice(0, 10);
     },
+    // 신청해 두고 기다리는 중인가. 신청한 사람에게도 `canApply` 는 false 라 이것부터 봐야 한다 (QA A-46).
+    // 신청중 목록과 같은 말을 쓴다. 모집이 끝난 방은 기다릴 일이 없어 null 이다.
+    roomMyApplication(room) {
+      if (room?.status !== 'RECRUITING') return null;
+      return {
+        APPLIED: { label: '승인 대기', notice: '신청을 보냈어요. 호스트가 수락하면 합류해요.' },
+        WAITING: { label: '대기열', notice: '승인됐지만 정원이 차서 대기열에 있어요.' },
+      }[room.myParticipationStatus] || null;
+    },
+    // 신청 버튼을 막는 이유. 막히지 않았으면 null 이다.
+    // 서버가 막는 경우: 모집 종료, 출발 전날부터, 이미 참여·신청 중(위에서 먼저 가른다), 성별·나이 조건, 내보내진 방.
+    // 마지막 경우는 응답에 까닭이 없어 단정하지 않는다.
+    roomApplyBlockedReason(room, now = new Date()) {
+      if (!room || api.roomMyApplication(room)) return null;
+      if (room.status !== 'RECRUITING') return '모집이 끝나서 더는 신청할 수 없어요.';
+      if (room.canApply !== false) return null;
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const tomorrowText = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+      if (room.startDate && String(room.startDate).slice(0, 10) <= tomorrowText) return '출발 전날부터는 신청할 수 없어요.';
+      const parts = [];
+      if (room.minimumAge != null && room.maximumAge != null) parts.push(`만 ${room.minimumAge}~${room.maximumAge}세`);
+      else if (room.minimumAge != null) parts.push(`만 ${room.minimumAge}세 이상`);
+      else if (room.maximumAge != null) parts.push(`만 ${room.maximumAge}세 이하`);
+      if (room.genderRestriction === 'FEMALE_ONLY') parts.push('여성');
+      else if (room.genderRestriction === 'MALE_ONLY') parts.push('남성');
+      if (parts.length > 0) return `이 모집은 ${parts.join(' ')}만 참여할 수 있어요.`;
+      return '지금은 이 모임에 신청할 수 없어요.';
+    },
     // 「마감」을 함께 적는 자리용 — 당일 문구에는 덧붙이지 않는다.
     deadlineLabel(days) {
       const text = api.deadlineDday(days);

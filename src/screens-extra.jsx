@@ -579,7 +579,7 @@ function ScreenProfileTaste() {
         </div>
         <div style={{ padding: '0 20px 32px', display: 'flex', gap: 8 }}>
           <Btn variant="secondary" onClick={() => nav.back()}>이전</Btn>
-          <div style={{ flex: 1 }}><Btn variant="primary" full disabled={!canContinue} onClick={submit} testId="auth-taste-submit">{saving ? '저장 중...' : '저장하고 프로필 만들기'}</Btn></div>
+          <div style={{ flex: 1 }}><Btn variant="primary" full disabled={!canContinue} onClick={submit} testId="auth-taste-submit">{saving ? '저장 중...' : '다음'}</Btn></div>
         </div>
       </div>
     </Phone>
@@ -1814,7 +1814,7 @@ function ScreenSearch() {
           <div onClick={() => nav.back()} style={{ cursor: 'pointer' }}><Icon name="back" size={24}/></div>
           <form
             onSubmit={(event) => { event.preventDefault(); runSearch(draft); }}
-            style={{ flex: 1, height: 44, borderRadius: 12, background: T.bgSubtle, display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px' }}
+            style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 12, background: T.bgSubtle, display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px' }}
           >
             {/* 돋보기도 그 자리에서 검색을 실행한다. form 의 onSubmit 으로도 같은 일이 일어나지만
                 (Enter), 버튼 자신에게 핸들러가 없으면 "눌러도 아무 일 없는 버튼" 감사에 걸리고
@@ -1839,7 +1839,7 @@ function ScreenSearch() {
               </button>
             )}
           </form>
-          <div onClick={() => nav.back()} style={{ fontSize: 14, color: T.text500, cursor: 'pointer' }}>취소</div>
+          <div onClick={() => nav.back()} style={{ fontSize: 14, color: T.text500, cursor: 'pointer', flexShrink: 0 }}>취소</div>
         </div>
         <div style={{ height: 'calc(100% - 116px)', overflow: 'auto', padding: '12px 20px 44px' }}>
             <React.Fragment>

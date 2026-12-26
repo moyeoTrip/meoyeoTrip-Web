@@ -182,7 +182,7 @@
   }
 
   function versionDialogBody() {
-    return `현재 설치된 버전은 ${APP_VERSION}이에요.`;
+    return `현재 ${APP_VERSION} 버전이 설치돼 있어요.`;
   }
 
   Object.assign(global, {

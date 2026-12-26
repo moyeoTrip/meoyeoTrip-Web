@@ -418,7 +418,7 @@ function ScreenCreateDetail() {
             </div>
             {approval === 'manual' && (
               <div style={{ marginTop: 10 }}>
-                <AddInfoBanner tone="warning">48시간 안에 응답하지 않은 신청은 자동으로 거절되고, 신청자에게 응답이 없었다고 알려요. 직접 거절하면 이유는 알리지 않아요.</AddInfoBanner>
+                <AddInfoBanner tone="warning">48시간 안에 응답하지 않은 신청은 자동으로 거절되고, 신청자에게 호스트가 응답하지 않았다고 알려요. 직접 거절하면 이유는 알리지 않아요.</AddInfoBanner>
               </div>
             )}
           </div>
