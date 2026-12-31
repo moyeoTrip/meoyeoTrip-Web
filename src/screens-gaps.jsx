@@ -53,7 +53,7 @@ function GapConfirmSheet({
           {lines && lines.length > 0 && <GapNoteBox lines={lines}/>}
 
           {error && (
-            <div role="alert" data-testid={testId ? `${testId}-error` : undefined} style={{ marginTop: 12, fontSize: 11.5, color: T.danger }}>{error}</div>
+            <div role="alert" data-testid={testId ? `${testId}-error` : undefined} style={{ marginTop: 12, fontSize: 11.5, color: T.dangerText }}>{error}</div>
           )}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
@@ -109,7 +109,7 @@ function GapFrame({ title, hint, cta, disabled, busy, busyLabel = '저장하는 
         </div>
         {cta && (
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-            {error && <div role="alert" data-testid={testId ? `${testId}-error` : undefined} style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{error}</div>}
+            {error && <div role="alert" data-testid={testId ? `${testId}-error` : undefined} style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{error}</div>}
             <Btn variant="primary" full disabled={disabled || busy} networkAction testId={testId ? `${testId}-submit` : undefined} onClick={onSubmit}>
               {busy ? busyLabel : cta}
             </Btn>
@@ -194,7 +194,7 @@ const GAP_INPUT_STYLE = {
 function GapFieldLabel({ children, required }) {
   return (
     <div style={{ fontSize: 12.5, fontWeight: 900, margin: '18px 0 8px' }}>
-      {children}{required && <span style={{ color: T.danger }}> *</span>}
+      {children}{required && <span style={{ color: T.dangerText }}> *</span>}
     </div>
   );
 }
@@ -285,10 +285,10 @@ function ScreenPasswordReset() {
           {!sent ? (
             <React.Fragment>
               <div style={{ fontSize: 17, fontWeight: 900, lineHeight: '25px' }}>
-                가입하신 이메일을 알려주세요
+                가입하신 이메일을 알려 주세요
               </div>
               <div style={{ fontSize: 12.5, color: T.text500, marginTop: 8, lineHeight: '19px' }}>
-                비밀번호를 새로 정할 수 있는 링크를 보내드려요.
+                비밀번호를 새로 정할 수 있는 링크를 보내 드려요.
               </div>
 
               <GapFieldLabel>이메일</GapFieldLabel>
@@ -352,7 +352,7 @@ function ScreenPasswordReset() {
         </div>
 
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-          {error && <div role="alert" data-testid="password-reset-error" style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{error}</div>}
+          {error && <div role="alert" data-testid="password-reset-error" style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{error}</div>}
           {!sent
             ? <Btn variant="primary" full disabled={!valid || busy} networkAction testId="password-reset-submit" onClick={send}>{busy ? '보내는 중...' : '재설정 링크 보내기'}</Btn>
             : <Btn variant="secondary" full onClick={() => nav.go('email-auth')}>로그인으로 돌아가기</Btn>}
@@ -459,7 +459,7 @@ function ScreenCourseRating() {
     <GapFrame
       testId="course-rating"
       title="코스 평가"
-      cta={score === 0 ? '별점을 골라주세요' : (savedScore ? '평가 수정하기' : '평가 남기기')}
+      cta={score === 0 ? '별점을 골라 주세요' : (savedScore ? '평가 수정하기' : '평가 남기기')}
       disabled={score === 0}
       busy={busy}
       busyLabel="보내는 중..."
@@ -513,7 +513,7 @@ function ScreenCourseRating() {
       </div>
 
       <GapNoteBox lines={[
-        '점수만 남겨요. 글은 피드에 써주세요.',
+        '점수만 남겨요. 글은 피드에 써 주세요.',
         '누가 몇 점을 줬는지는 아무에게도 보이지 않아요.',
         '함께 간 사람들의 점수가 모여 코스 평균이 돼요.',
       ]}/>
@@ -677,13 +677,13 @@ function ScreenTripStatus() {
           background: on ? RF.card : T.bgSubtle,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <Icon name={icon} size={19} color={tone === 'danger' ? T.danger : T.primary600}/>
+          <Icon name={icon} size={19} color={tone === 'danger' ? T.dangerText : T.primary600}/>
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 900, color: tone === 'danger' ? T.danger : T.text900 }}>{title}</div>
+          <div style={{ fontSize: 14, fontWeight: 900, color: tone === 'danger' ? T.dangerText : T.text900 }}>{title}</div>
           <div style={{ fontSize: 11.5, color: T.text500, marginTop: 4, lineHeight: '17px' }}>{desc}</div>
         </div>
-        {on && <Icon name="check" size={18} color={tone === 'danger' ? T.danger : T.primary600} strokeWidth={3}/>}
+        {on && <Icon name="check" size={18} color={tone === 'danger' ? T.dangerText : T.primary600} strokeWidth={3}/>}
       </button>
     );
   };
@@ -721,7 +721,7 @@ function ScreenTripStatus() {
             id="CANCELLED"
             icon="close"
             title="모집 취소하기"
-            desc="이번 여행을 접어요. 승인된 동행자와 대기 중인 신청자 모두에게 알림이 가요."
+            desc="이 모집을 취소해요. 승인된 동행자와 대기 중인 신청자 모두에게 알림이 가요."
             tone="danger"
           />
 
@@ -729,7 +729,7 @@ function ScreenTripStatus() {
         </div>
 
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-          {error && <div role="alert" style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{error}</div>}
+          {error && <div role="alert" style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{error}</div>}
           {pick === 'CONFIRMED'
             ? (
               <Btn variant="primary" full disabled={!enough} testId="trip-status-submit" onClick={() => setConfirming(true)}>
@@ -787,6 +787,12 @@ function ScreenMeetingEdit() {
 
   const save = async () => {
     if (busy) return;
+    // 서버는 출발일보다 늦은 날만 막고 지난 날짜는 그대로 저장한다. 날짜를 바꿨을 때만 여기서 막는다.
+    const savedDate = String(room.meetingDateTime || '').split('T')[0];
+    if (date && date !== savedDate && (date < tripDates.today() || (room.startDate && date > room.startDate))) {
+      setError('집합 날짜는 오늘부터 여행 출발일까지 선택할 수 있어요.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -852,7 +858,7 @@ function ScreenMeetingEdit() {
             하나뿐이고 그 값은 아래 「안내 문구」 칸이 이미 보여 준다 — 그래서 여기서는 핀이
             찍혀 있다는 사실만 말하고, 실제 위치는 바로 위 지도가 보여 준다. */}
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {hasCoord ? '지도에서 고른 위치' : '지도에서 집합 위치를 정해주세요'}
+          {hasCoord ? '지도에서 고른 위치' : '지도에서 집합 위치를 정해 주세요'}
         </span>
         <Icon name="arrow" size={14} color={T.text400}/>
       </button>
@@ -864,10 +870,10 @@ function ScreenMeetingEdit() {
         aria-label="안내 문구"
         value={details}
         onChange={(event) => setDetails(event.target.value)}
-        placeholder="시외버스터미널 정문 앞"
+        placeholder="자세한 위치 (예: 터미널 정문 앞)"
         style={{ ...GAP_INPUT_STYLE, border: `1px solid ${detailsOver ? T.danger : T.line200}` }}
       />
-      {detailsOver && <div role="status" data-testid="meeting-edit-details-over" style={{ marginTop: 6, textAlign: 'right', fontSize: 11, color: T.danger, fontVariantNumeric: 'tabular-nums' }}>{details.length}/{MEETING_DETAILS_MAX_LENGTH} · {details.length - MEETING_DETAILS_MAX_LENGTH}자 넘었어요</div>}
+      {detailsOver && <div role="status" data-testid="meeting-edit-details-over" style={{ marginTop: 6, textAlign: 'right', fontSize: 11, color: T.dangerText, fontVariantNumeric: 'tabular-nums' }}>{details.length}/{MEETING_DETAILS_MAX_LENGTH} · {details.length - MEETING_DETAILS_MAX_LENGTH}자 넘었어요</div>}
 
       <GapFieldLabel required>집합 일시</GapFieldLabel>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -876,6 +882,8 @@ function ScreenMeetingEdit() {
           data-testid="meeting-edit-date"
           aria-label="집합 날짜"
           value={date}
+          min={tripDates.today()}
+          max={room.startDate || undefined}
           onChange={(event) => setDate(event.target.value)}
           style={{ ...GAP_INPUT_STYLE, flex: 1.4 }}
         />
@@ -890,8 +898,8 @@ function ScreenMeetingEdit() {
       </div>
 
       <GapNoteBox lines={[
-        '고치면 동행자 모두에게 알림이 가요.',
-        '고정 공지에 적어둔 집합 안내는 따로 고쳐주세요.',
+        '고치면 동행자에게 알림이 가요.',
+        '고정 공지에 적어 둔 집합 안내는 따로 고쳐 주세요.',
       ]}/>
       {/* 방문지(코스 경로)는 이 화면에서 못 고친다 — 코스 편집 API 가 없다 (NO-MOCK-CANON §4) */}
     </GapFrame>
@@ -1000,7 +1008,7 @@ function ScreenRoomNotification() {
               onToggle={toggle}
             />
           </div>
-          {error && <div role="alert" style={{ fontSize: 11.5, color: T.danger }}>{error}</div>}
+          {error && <div role="alert" style={{ fontSize: 11.5, color: T.dangerText }}>{error}</div>}
 
           <GapNoteBox lines={[
             '꺼도 채팅은 그대로 쌓여요. 들어가면 다 볼 수 있어요.',
@@ -1159,7 +1167,7 @@ function ScreenNoticeEdit() {
       onSubmit={save}
     >
       {/* 제목 칸은 없다 — 공지는 본문만이다 (ATTACH-COMPOSER-CANON §2) */}
-      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>공지 내용 <span style={{ color: T.danger }}>*</span></div>
+      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>공지 내용 <span style={{ color: T.dangerText }}>*</span></div>
       <textarea
         data-testid="notice-edit-content"
         aria-label="공지 내용"
@@ -1172,7 +1180,7 @@ function ScreenNoticeEdit() {
         }}
       />
       {/* 넘친 글자를 말없이 자르지 않는다 — 얼마나 넘쳤는지 적고 저장을 잠근다 (W-17). */}
-      <div data-testid="notice-edit-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: noticeOver ? T.danger : T.text400, fontVariantNumeric: 'tabular-nums' }}>{text.length}/{NOTICE_MAX_LENGTH}{noticeOver ? ` · ${text.length - NOTICE_MAX_LENGTH}자 넘었어요` : ''}</div>
+      <div data-testid="notice-edit-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: noticeOver ? T.dangerText : T.text500, fontVariantNumeric: 'tabular-nums' }}>{text.length}/{NOTICE_MAX_LENGTH}{noticeOver ? ` · ${text.length - NOTICE_MAX_LENGTH}자 넘었어요` : ''}</div>
 
       <div style={{ marginTop: 10, borderTop: `1px solid ${RF.softLine}` }}>
         <GapToggleRow
@@ -1184,7 +1192,7 @@ function ScreenNoticeEdit() {
         />
       </div>
 
-      <div style={{ fontSize: 11, color: T.text400, marginTop: 10, fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ fontSize: 11, color: T.text500, marginTop: 10, fontVariantNumeric: 'tabular-nums' }}>
         {/* 같은 공지가 이력 카드에서는 `9월 12일 오후 5:11`(formatNoticeTime), 수정 화면에서는
             `2026.09.12 17:11`(formatDateTime)로 **두 표기로 찍혔다.** 이력 쪽 표기로 맞춘다. */}
         {notice.authorNickname} · {window.MoyeoApi.formatNoticeTime(notice.createdAt)} 작성
@@ -1194,11 +1202,11 @@ function ScreenNoticeEdit() {
       <button type="button" data-testid="notice-edit-delete" onClick={() => setConfirmingDelete(true)} style={{
         marginTop: 24, width: '100%', height: 46, borderRadius: 12, cursor: 'pointer',
         border: `1px solid ${T.line200}`, background: 'transparent', fontFamily: T.fontStack,
-        color: T.danger, fontSize: 13, fontWeight: 800,
+        color: T.dangerText, fontSize: 13, fontWeight: 800,
       }}>
         이 공지 삭제하기
       </button>
-      <div style={{ fontSize: 11, color: T.text400, marginTop: 8, lineHeight: '16px' }}>
+      <div style={{ fontSize: 11, color: T.text500, marginTop: 8, lineHeight: '16px' }}>
         삭제하면 공지 이력에서도 사라져요. 되돌릴 수 없어요.
       </div>
     </GapFrame>
@@ -1263,7 +1271,7 @@ function ScreenFavoriteRooms() {
         <Header title="찜한 모집" left center onBack={nav.back}/>
         <div style={{ position: 'absolute', top: 92, left: 0, right: 0, bottom: 0, overflow: 'auto', padding: '14px 20px 24px' }}>
           {unfavoriteError && (
-            <div role="alert" data-testid="favorite-rooms-unfavorite-error" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, color: T.danger, fontSize: 12, lineHeight: '18px' }}>{unfavoriteError}</div>
+            <div role="alert" data-testid="favorite-rooms-unfavorite-error" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, color: T.dangerText, fontSize: 12, lineHeight: '18px' }}>{unfavoriteError}</div>
           )}
           {/* 찜 목록이 비었다는 말이어야 한다 — 「모집 중인 모임이 없어요」는 서비스 전체가 빈 것처럼 읽힌다 (W-44). */}
           {rooms.length === 0 && (
@@ -1282,7 +1290,7 @@ function ScreenFavoriteRooms() {
             ))}
           </div>
           {rooms.length > 0 && (
-            <div style={{ fontSize: 11, color: T.text400, marginTop: 14, lineHeight: '17px' }}>
+            <div style={{ fontSize: 11, color: T.text500, marginTop: 14, lineHeight: '17px' }}>
               찜한 모집이 마감되거나 여행이 끝나도 목록에는 남아요. 하트를 다시 누르면 빠져요.
             </div>
           )}
@@ -1309,11 +1317,11 @@ function ScreenMyFeeds() {
     if (!liveMode) { setStatus('signed-out'); return undefined; }
     let active = true;
     setStatus('loading');
-    window.MoyeoApi.feeds({ tab: 'MINE' })
+    window.MoyeoApi.myFeeds()
       .then((result) => {
         if (!active) return;
-        if (!Array.isArray(result?.feeds)) { setStatus('error'); return; }
-        setFeeds(result.feeds);
+        if (!Array.isArray(result)) { setStatus('error'); return; }
+        setFeeds(result);
         setStatus('ready');
       })
       .catch((loadError) => { if (active) { setFailure(loadError); setStatus('error'); } });
@@ -1354,7 +1362,7 @@ function ScreenMyFeeds() {
                     {window.MoyeoApi.formatRelative(feed.createdAt)} · 좋아요 {feed.likeCount ?? 0} · 댓글 {feed.commentCount ?? 0}
                   </div>
                   {/* 내 글 목록이므로 **어디까지 보이는 글인지**가 가장 알고 싶은 값이다. */}
-                  <div style={{ marginTop: 4, fontSize: 11, color: T.text400 }}>
+                  <div style={{ marginTop: 4, fontSize: 11, color: T.text500 }}>
                     {{ PUBLIC: '전체공개', FRIENDS: '친구만', PRIVATE: '나만 보기' }[feed.visibility] || ''}
                   </div>
                 </div>
@@ -1424,12 +1432,13 @@ function ScreenFavoriteCourses() {
         <Header title="찜한 코스" left center onBack={nav.back}/>
         <div style={{ position: 'absolute', top: 92, left: 0, right: 0, bottom: 0, overflow: 'auto', padding: '14px 20px 24px' }}>
           {unfavoriteError && (
-            <div role="alert" data-testid="favorite-courses-unfavorite-error" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, color: T.danger, fontSize: 12, lineHeight: '18px' }}>{unfavoriteError}</div>
+            <div role="alert" data-testid="favorite-courses-unfavorite-error" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, color: T.dangerText, fontSize: 12, lineHeight: '18px' }}>{unfavoriteError}</div>
           )}
           {courses.length === 0 && (
             <div role="status" style={{ padding: '48px 0', textAlign: 'center', color: T.text500, fontSize: 13, lineHeight: '20px' }}>아직 찜한 코스가 없어요.<br/>마음에 드는 코스의 하트를 눌러 모아 보세요.</div>
           )}
-          <div style={{ display: 'grid', gap: 10 }}>
+          {/* 칸 폭을 화면에 묶어 둔다 — 없으면 줄바꿈하지 않는 긴 제목이 카드를 화면 밖으로 민다 (QA A-93). */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
             {courses.map((course) => (
               <div key={course.courseId} style={{ position: 'relative' }}>
                 <div
@@ -1446,7 +1455,7 @@ function ScreenFavoriteCourses() {
                       <div style={{ marginTop: 6, fontSize: 12, color: T.text500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{course.tags.map((tag) => tag.name).join(', ')}</div>
                     )}
                     {course.description && (
-                      <div style={{ marginTop: 5, fontSize: 11.5, color: T.text400, lineHeight: '17px', maxHeight: 34, overflow: 'hidden' }}>{course.description}</div>
+                      <div style={{ marginTop: 5, fontSize: 11.5, color: T.text500, lineHeight: '17px', maxHeight: 34, overflow: 'hidden' }}>{course.description}</div>
                     )}
                   </div>
                 </div>
@@ -1458,7 +1467,7 @@ function ScreenFavoriteCourses() {
                   onClick={() => unfavorite(course.courseId)}
                   style={{ position: 'absolute', right: 12, bottom: 12, border: 0, background: 'transparent', padding: 4, cursor: 'pointer', lineHeight: 0 }}
                 >
-                  <Icon name="heart" size={19} color={T.primary500}/>
+                  <HeartIcon on size={19}/>
                 </button>
               </div>
             ))}
@@ -1705,7 +1714,7 @@ function ScreenFriendManage() {
           </div>
           <div style={{ height: 1, background: T.line100 }}/>
 
-          <button type="button" data-testid="friend-manage-profile" onClick={() => { window.MoyeoApi.selectFriend(null); nav.go('public-profile', { params: { userId: friend.userId } }); }} style={{
+          <button type="button" data-testid="friend-manage-profile" onClick={() => { window.MoyeoApi.selectFriend(null); nav.go('public-profile', { replace: true, params: { userId: friend.userId } }); }} style={{
             width: '100%', height: 54, border: 0, background: 'transparent', display: 'flex',
             alignItems: 'center', gap: 11, fontFamily: T.fontStack, cursor: 'pointer', padding: 0,
           }}>
@@ -1719,10 +1728,10 @@ function ScreenFriendManage() {
             width: '100%', height: 54, border: 0, background: 'transparent', display: 'flex',
             alignItems: 'center', gap: 11, fontFamily: T.fontStack, cursor: 'pointer', padding: 0,
           }}>
-            <Icon name="close" size={19} color={T.danger}/>
-            <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: T.danger }}>친구 끊기</span>
+            <Icon name="close" size={19} color={T.dangerText}/>
+            <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: T.dangerText }}>친구 끊기</span>
           </button>
-          <div style={{ fontSize: 11, color: T.text400, margin: '6px 0 14px', lineHeight: '16px' }}>
+          <div style={{ fontSize: 11, color: T.text500, margin: '6px 0 14px', lineHeight: '16px' }}>
             친구를 끊으면 서로의 도감 카드에서도 빠져요. 다시 친구가 되면 카드도 돌아와요.
           </div>
           <Btn variant="secondary" full onClick={() => { window.MoyeoApi.selectFriend(null); nav.back(); }}>닫기</Btn>
@@ -1782,15 +1791,15 @@ function ScreenKickHistory() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                     <Icon name="warning" size={14} color={T.danger}/>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.roomTitle}</div>
-                    <span style={{ fontSize: 11, color: T.text400, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{window.MoyeoApi.formatDateOnly(row.kickedAt)}</span>
+                    <span style={{ fontSize: 11, color: T.text500, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{window.MoyeoApi.formatDateOnly(row.kickedAt)}</span>
                   </div>
                   <div style={{ fontSize: 12.5, color: T.text700, lineHeight: '19px', marginTop: 9 }}>{row.reason}</div>
                 </div>
               ))}
             </div>
           )}
-          <div style={{ fontSize: 11, color: T.text400, marginTop: 16, lineHeight: '17px' }}>
-            내보낸 사유는 호스트가 직접 적은 글이에요. 부당하다고 느끼시면 고객센터로 알려주세요.
+          <div style={{ fontSize: 11, color: T.text500, marginTop: 16, lineHeight: '17px' }}>
+            내보낸 사유는 호스트가 직접 적은 글이에요. 부당하다고 느끼시면 고객센터로 알려 주세요.
           </div>
         </div>
       </div>

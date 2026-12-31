@@ -45,7 +45,7 @@ function Phone({ children, dark = false }) {
   );
 }
 
-function IconButton({ name, onClick, dark = false, bg = 'transparent', color, size = 22, ariaLabel, testId }) {
+function IconButton({ name, onClick, dark = false, bg = 'transparent', color, size = 22, ariaLabel, testId, children }) {
   return (
     <button type="button" aria-label={ariaLabel} data-testid={testId} onClick={onClick} style={{
       width: 40,
@@ -61,7 +61,7 @@ function IconButton({ name, onClick, dark = false, bg = 'transparent', color, si
       cursor: 'pointer',
       fontFamily: T.fontStack,
     }}>
-      <Icon name={name} size={size} color="currentColor"/>
+      {children || <Icon name={name} size={size} color="currentColor"/>}
     </button>
   );
 }
@@ -103,9 +103,10 @@ function Btn({ children, variant = 'primary', icon, full = false, disabled = fal
     secondary: { bg: RF.card, fg: T.primary600, border: T.primary500 },
     soft: { bg: T.primary50, fg: T.primary700, border: T.primary100 },
     ghost: { bg: 'transparent', fg: T.text700, border: 'transparent' },
-    danger: { bg: T.danger, fg: '#fff', border: T.danger },
+    danger: { bg: T.dangerFill, fg: '#fff', border: 'transparent' },
   };
-  const s = disabled ? { bg: T.line100, fg: T.text400, border: T.line100 } : styles[variant];
+  const isDanger = variant === 'danger';
+  const s = disabled ? { bg: T.line100, fg: isDanger ? T.text500 : T.text400, border: T.line100 } : styles[variant];
   return (
     <button
       type="button"
@@ -113,6 +114,7 @@ function Btn({ children, variant = 'primary', icon, full = false, disabled = fal
       disabled={disabled}
       aria-label={ariaLabel}
       data-testid={testId}
+      data-tone={isDanger ? 'danger' : undefined}
       style={{
       height: 48,
       borderRadius: 12,
@@ -341,7 +343,7 @@ const WEATHER_HERO_ITEMS = {
     label: '맑음',
     state: 'good',
     place: '경주 첨성대',
-    copy: '햇살 좋은 날, 걷기 좋은 코스를 추천해드려요',
+    copy: '햇살 좋은 날, 걷기 좋은 코스를 추천해 드려요',
     assets: {
       light: 'assets/weather-sunny-cheomseongdae.webp',
       dark: 'assets/weather-sunny-cheomseongdae-night.webp',
@@ -351,7 +353,7 @@ const WEATHER_HERO_ITEMS = {
     label: '구름',
     state: 'good',
     place: '경주 불국사',
-    copy: '선선한 날씨에 역사 산책 코스를 추천해드려요',
+    copy: '선선한 날씨에 역사 산책 코스를 추천해 드려요',
     assets: {
       light: 'assets/weather-cloudy-bulguksa.webp',
       dark: 'assets/weather-cloudy-bulguksa-night.webp',
@@ -361,7 +363,7 @@ const WEATHER_HERO_ITEMS = {
     label: '비',
     state: 'caution',
     place: '안동 하회마을',
-    copy: '우산과 실내 동선을 챙겨 여유로운 코스를 골라드려요',
+    copy: '우산과 실내 동선을 챙겨 여유로운 코스를 골라 드려요',
     assets: {
       light: 'assets/weather-rain-hahoe.webp',
       dark: 'assets/weather-rain-hahoe-night.webp',
@@ -371,7 +373,7 @@ const WEATHER_HERO_ITEMS = {
     label: '눈',
     state: 'caution',
     place: '영주 부석사',
-    copy: '눈길 이동이 짧고 쉬어가기 좋은 코스를 먼저 보여드려요',
+    copy: '눈길 이동이 짧고 쉬어가기 좋은 코스를 먼저 보여 드려요',
     assets: {
       light: 'assets/weather-snow-buseoksa.webp',
       dark: 'assets/weather-snow-buseoksa-night.webp',
@@ -401,7 +403,7 @@ const WEATHER_HERO_ITEMS = {
     label: '폭우',
     state: 'blocked',
     place: '경주 월정교',
-    copy: '오늘은 무리하지 말고 실내형 코스를 먼저 확인해보세요',
+    copy: '오늘은 무리하지 말고 실내형 코스를 먼저 확인해 보세요',
     assets: {
       light: 'assets/weather-heavy-rain-woljeonggyo.webp',
       dark: 'assets/weather-heavy-rain-woljeonggyo-night.webp',
@@ -652,7 +654,7 @@ function ScreenHome() {
         <div ref={pageScroll.ref} onScroll={pageScroll.onScroll} style={{ height: 'calc(100% - 138px)', overflow: 'auto', padding: '0 18px 96px' }}>
           <div style={{ marginTop: 6, padding: 13, borderRadius: 16, background: weatherTone ? weatherTone.card : 'var(--moyeo-weather-good-card)', color: '#fff', boxShadow: RF.softShadow }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <div style={{ fontSize: 17, fontWeight: 900 }}>이번 주말, 어디로 떠나볼까요?</div>
+              <div style={{ fontSize: 17, fontWeight: 900 }}>이번 주말, 어디로 떠나 볼까요?</div>
               {weatherTone && <span style={{
                 height: 24,
                 padding: '0 8px',
@@ -829,10 +831,10 @@ function ExploreServerRoomCard({ room, onClick, testId, onToggleFavorite }) {
           onClick={(event) => { event.stopPropagation(); onToggleFavorite(room); }}
           style={{ border: 0, background: 'transparent', padding: 6, margin: -6, cursor: 'pointer', lineHeight: 0, flexShrink: 0 }}
         >
-          <Icon name="heart" size={20} color={room.favorite ? T.accent500 : T.text700}/>
+          <HeartIcon on={room.favorite}/>
         </button>
       ) : (
-        <Icon name="heart" size={20} color={room.favorite ? T.accent500 : T.text700}/>
+        <HeartIcon on={room.favorite}/>
       )}
     </div>
   );
@@ -959,7 +961,7 @@ function ScreenExplore() {
           {(visibleRooms || []).map((room) => (
             <ExploreServerRoomCard key={room.roomId} room={room} testId={`explore-room-${room.roomId}`} onClick={() => openServerRoom(room.roomId)} onToggleFavorite={toggleRoomFavorite}/>
           ))}
-          {favoriteNotice && <div role="alert" data-testid="explore-favorite-error" style={{ padding: '4px 0 10px', textAlign: 'center', fontSize: 12, color: T.danger }}>{favoriteNotice}</div>}
+          {favoriteNotice && <div role="alert" data-testid="explore-favorite-error" style={{ padding: '4px 0 10px', textAlign: 'center', fontSize: 12, color: T.dangerText }}>{favoriteNotice}</div>}
           {/* 다음 묶음이 남아 있는 동안만 자리를 남긴다 — 마지막 페이지에는 아무것도 없다.
               23-1 댓글 무한 스크롤과 같은 모양이다. */}
           {serverRooms && serverRooms.length > 0 && !reachedEnd && !moreFailed && (
@@ -1094,7 +1096,7 @@ function ScreenExploreMap() {
           <Header title="지도 탐색" left center onBack={nav.back} right={<span aria-hidden="true" style={{ width: 40, height: 40, display: 'inline-block' }}/>}/>
         </div>
         {areaError && (
-          <div role="alert" data-testid="explore-map-area-error" style={{ position: 'absolute', top: 100, left: 18, right: 18, padding: '11px 13px', borderRadius: 12, background: RF.card, boxShadow: RF.softShadow, fontSize: 12.5, fontWeight: 700, color: T.danger, lineHeight: '18px' }}>
+          <div role="alert" data-testid="explore-map-area-error" style={{ position: 'absolute', top: 100, left: 18, right: 18, padding: '11px 13px', borderRadius: 12, background: RF.card, boxShadow: RF.softShadow, fontSize: 12.5, fontWeight: 700, color: T.dangerText, lineHeight: '18px' }}>
             {areaError}
           </div>
         )}
@@ -1109,7 +1111,7 @@ function ScreenExploreMap() {
           <Icon name="myLocation" size={20} color={locating ? T.text400 : T.text700}/>
         </button>
         {mapNotice && (
-          <div role="alert" data-testid="explore-map-notice" style={{ position: 'absolute', left: 18, right: 18, top: 580, padding: '9px 12px', borderRadius: 10, background: RF.card, boxShadow: RF.softShadow, fontSize: 11.5, color: T.danger, textAlign: 'center' }}>{mapNotice}</div>
+          <div role="alert" data-testid="explore-map-notice" style={{ position: 'absolute', left: 18, right: 18, top: 580, padding: '9px 12px', borderRadius: 10, background: RF.card, boxShadow: RF.softShadow, fontSize: 11.5, color: T.dangerText, textAlign: 'center' }}>{mapNotice}</div>
         )}
         {/* 고른 모임이 없으면 카드 자리에 빈 상태만 둔다 — 예시 모임을 깔지 않는다. */}
         {selectedRoom ? (
@@ -1132,7 +1134,7 @@ function ScreenExploreMap() {
               aria-label={selectedRoom.favorite ? '찜 해제' : '찜하기'}
               onClick={(event) => { event.stopPropagation(); toggleMapFavorite(selectedRoom); }}
               style={{ border: 0, background: 'transparent', padding: 4, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-              <Icon name="heart" size={20} color={selectedRoom.favorite ? T.accent500 : T.text700}/>
+              <HeartIcon on={selectedRoom.favorite}/>
             </button>
           </div>
         ) : (
@@ -1260,11 +1262,10 @@ function ScreenCourseDetail() {
               name="heart"
               ariaLabel={course.favorite ? '찜 해제' : '찜하기'}
               testId="course-detail-favorite"
-              color={course.favorite ? T.accent500 : undefined}
               onClick={toggleCourseFavorite}
-            />}
+            ><HeartIcon on={course.favorite} size={22} color={T.text900}/></IconButton>}
           />
-          {favoriteError && <div role="alert" data-testid="course-detail-favorite-error" style={{ padding: '6px 20px', fontSize: 12, color: T.danger }}>{favoriteError}</div>}
+          {favoriteError && <div role="alert" data-testid="course-detail-favorite-error" style={{ padding: '6px 20px', fontSize: 12, color: T.dangerText }}>{favoriteError}</div>}
           <div style={{ height: 'calc(100% - 148px)', overflow: 'auto', paddingBottom: 96 }}>
             <RoomThumb src={course.thumbnail} height={174}/>
             <div style={{ padding: '20px 20px 0' }}>
@@ -1310,7 +1311,7 @@ function ScreenCourseDetail() {
                 </div>
               )}
               {course.description && (
-                <div style={{ fontSize: 13, color: T.text700, lineHeight: '21px', marginTop: 14 }}>{course.description}</div>
+                <div style={{ fontSize: 13, color: T.text700, lineHeight: '21px', marginTop: 14, whiteSpace: 'pre-line' }}>{course.description}</div>
               )}
               <div style={{ display: 'grid', gridTemplateColumns: `repeat(${stats.length}, 1fr)`, gap: 8, marginTop: 18 }}>
                 {/* `textAlign: center` 는 **텍스트만** 가운데로 보낸다 — 아이콘은 블록이라
@@ -1450,6 +1451,7 @@ function ScreenGroupDetail() {
   const liveMode = window.MoyeoApi?.live();
   const roomId = liveMode ? (window.MoyeoApi.selectedRoomId() || '1') : null;
   const [room, setRoom] = React.useState(null);
+  const roomNicknames = useRoomNicknames(room);
   const [course, setCourse] = React.useState(null);
   const [canApply, setCanApply] = React.useState(null);
   // 모집(채팅방) 신고 — POST /chat-rooms/{roomId}/reports (204 · 2026-09-14 실서버 확인).
@@ -1463,23 +1465,25 @@ function ScreenGroupDetail() {
   React.useEffect(() => {
     if (!liveMode || !roomId) return undefined;
     let active = true;
-    setStatus('loading');
+    // 돌아와 다시 읽을 때는 보고 있던 화면을 지우지 않는다.
+    setStatus((current) => (current === 'live' ? current : 'loading'));
     // 참가 가능 여부는 상세의 canApply 로 온다. 예전 /join-eligibility 는 서버에서 삭제됐다
     // (실측 404 · code 40402). 모집 상태·마감·기존 신청·성별/나이 제한이 모두 반영된 값이다.
     window.MoyeoApi.roomDetail(roomId)
       .then((detail) => {
         if (!active) return;
-        if (detail?.roomId == null) { setStatus('error'); return; }
+        if (detail?.roomId == null) { setStatus((current) => (current === 'live' ? current : 'error')); return; }
         setRoom(detail);
         setStatus('live');
         if (typeof detail.canApply === 'boolean') setCanApply(detail.canApply);
       })
-      .catch(() => { if (active) setStatus('error'); });
+      .catch(() => { if (active) setStatus((current) => (current === 'live' ? current : 'error')); });
     window.MoyeoApi.roomCourse(roomId)
       .then((result) => { if (active && result?.course) setCourse(result.course); })
       .catch(() => {});
     return () => { active = false; };
   }, [liveMode, roomId, reloadKey]);
+  window.useRefreshOnReturn(() => setReloadKey((key) => key + 1));
   const onToggleFavorite = async () => {
     setFavoriteError('');
     try {
@@ -1510,7 +1514,9 @@ function ScreenGroupDetail() {
     // 채팅방·모집 관리로 가는 길이 이 화면에 하나도 없었다 (W-87).
     // 응답에 이미 있는 `hostId`·`participants` 로 내 자리를 판정한다.
     const myUserId = window.MoyeoApi.myUserId?.();
-    const isHost = myUserId != null && room.hostId != null && String(room.hostId) === String(myUserId);
+    const isHost = window.MoyeoApi.isRoomHost(room, myUserId);
+    // 나간 뒤에도 자기가 연 모집은 신고할 수 없다 — 신고 버튼은 방을 연 사람인지로 정한다.
+    const openedByMe = myUserId != null && room.hostId != null && String(room.hostId) === String(myUserId);
     const isParticipant = myUserId != null
       && (room.participants || []).some((member) => String(member.userId) === String(myUserId));
     const joined = isHost || isParticipant;
@@ -1531,7 +1537,7 @@ function ScreenGroupDetail() {
       room.tripType === 'DAY_TRIP' && room.dayTripStartTime
         ? ['clock', '여행 시간', `${window.MoyeoApi.formatTime(room.dayTripStartTime)} - ${window.MoyeoApi.formatTime(room.dayTripEndTime)}`]
         : null,
-      room.meetingDetails ? ['pin', '집합', `${meetingTime ? `${meetingTime} ` : ''}${room.meetingDetails}`] : null,
+      room.detailHidden ? ['pin', '집합', '참가자에게만 공개돼요'] : room.meetingDetails ? ['pin', '집합', `${meetingTime ? `${meetingTime} ` : ''}${room.meetingDetails}`] : null,
     ].filter(Boolean);
     // 「누르면 바로 들어가는가, 호스트가 볼 때까지 기다리는가」는 **신청 전에** 알아야 하는 정보인데
     // 서버가 주는 `joinApprovalMode` 를 모집 만들기 화면에서만 쓰고 상세에는 그리지 않아,
@@ -1564,7 +1570,7 @@ function ScreenGroupDetail() {
                 <IconButton name="back" onClick={nav.back} bg={T.overlayPanel}/>
               </div>
               {/* 내가 만든 모집은 서버가 400 `40044` 로 막는다 — 항상 실패하는 버튼을 두지 않는다. */}
-              {!isHost && (
+              {!openedByMe && (
                 <div style={{ position: 'absolute', top: 58, right: 18 }}>
                   <IconButton name="flag" ariaLabel="이 모임 신고" onClick={() => setReportOpen(true)} bg={T.overlayPanel}/>
                 </div>
@@ -1577,7 +1583,7 @@ function ScreenGroupDetail() {
               {recruitmentOver && (
                 <span data-testid={room.status === 'CANCELLED' ? 'detail-cancelled' : 'detail-confirmed'} style={{ display: 'inline-block', marginTop: 8, background: T.primary100, color: T.primary700, borderRadius: 6, padding: '4px 8px', fontSize: 12, fontWeight: 800 }}>{window.MoyeoApi.roomStatusLabel(room)}</span>
               )}
-              {room.description && <div style={{ marginTop: 8, fontSize: 13, color: T.text500, lineHeight: '19px' }}>{room.description}</div>}
+              {room.description && <div style={{ marginTop: 8, fontSize: 13, color: T.text500, lineHeight: '19px', whiteSpace: 'pre-line' }}>{room.description}</div>}
               {course && (
                 /* 공개하지 않은 코스는 번호로 조회되지 않는다 — 번호를 비워 이 방의 코스로 읽게 한다.
                    예전에는 아무것도 넘기지 않아 **앞서 보던 다른 코스**가 열릴 수 있었다 (QA-C06). */
@@ -1592,7 +1598,7 @@ function ScreenGroupDetail() {
               )}
               {/* 참가자 얼굴이 장식이었다 — 눌러도 아무 일이 없어 이 화면에서 사람에게 가는 길이
                   하나도 없었다 (W-88·W-35). 친구 목록과 같은 방식으로 25 공개 프로필로 보낸다. */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: room.participants?.length ? 16 : 0 }}>
                 {(room.participants || []).slice(0, 5).map((member, index) => (
                   <button
                     key={member.userId}
@@ -1601,9 +1607,7 @@ function ScreenGroupDetail() {
                     aria-label="참가자 프로필 보기"
                     onClick={() => openProfile(member.userId)}
                     style={{ padding: 0, border: 0, background: 'transparent', marginLeft: index ? -8 : 0, lineHeight: 0, cursor: 'pointer' }}>
-                    {member.profileImageUrl
-                      ? <img src={member.profileImageUrl} alt="" style={{ width: 28, height: 28, borderRadius: 999, border: '2px solid #fff', objectFit: 'cover', background: T.primary50 }}/>
-                      : <span style={{ width: 28, height: 28, borderRadius: 999, border: '2px solid #fff', background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={14} color={T.primary600}/></span>}
+                    <span style={{ display: 'inline-flex', border: '2px solid #fff', borderRadius: 999 }}><ProfileAvatar src={member.profileImageUrl} nickname={roomNicknames[member.userId]} size={24}/></span>
                   </button>
                 ))}
               </div>
@@ -1674,7 +1678,7 @@ function ScreenGroupDetail() {
                 <div style={{ marginTop: 10, display: 'flex', gap: 9, alignItems: 'flex-start', padding: 12, borderRadius: 12, background: T.primary50, border: `1px solid ${T.primary100}` }}>
                   <Icon name="refresh" size={15} color={T.primary700}/>
                   <div style={{ flex: 1, fontSize: 11.5, lineHeight: '17px', color: T.primary700 }}>
-                    호스트가 직접 만든 코스예요. 여행이 확정({window.MoyeoApi.formatDate(room.recruitmentDeadlineDate)} 마감)되기 전까지 경로가 바뀔 수 있고, 바뀌면 알림으로 알려드려요.
+                    호스트가 직접 만든 코스예요. 여행이 확정({window.MoyeoApi.formatDate(room.recruitmentDeadlineDate)} 마감)되기 전까지 경로가 바뀔 수 있고, 바뀌면 참여 중인 멤버에게 알림이 가요.
                   </div>
                 </div>
               )}
@@ -1688,9 +1692,7 @@ function ScreenGroupDetail() {
                 onClick={() => openProfile(room.hostId)}
                 disabled={room.hostId == null}
                 style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, width: '100%', padding: 0, border: 0, background: 'transparent', fontFamily: T.fontStack, textAlign: 'left', cursor: room.hostId == null ? 'default' : 'pointer' }}>
-                {room.hostProfileImageUrl
-                  ? <img src={room.hostProfileImageUrl} alt="" style={{ width: 44, height: 44, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-                  : <span style={{ width: 44, height: 44, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={20} color={T.primary600}/></span>}
+                <ProfileAvatar src={room.hostProfileImageUrl} nickname={roomNicknames[room.hostId]} size={44}/>
                 <span style={{ flex: 1, fontSize: 12.5, color: T.text500 }}>프로필 보기</span>
                 {room.hostId != null && <Icon name="arrow" size={15} color={T.text400}/>}
               </button>
@@ -1709,11 +1711,11 @@ function ScreenGroupDetail() {
               </div>
             )}
             {favoriteError && (
-              <div role="alert" data-testid="detail-favorite-error" style={{ fontSize: 11.5, color: T.danger, lineHeight: '16px', marginBottom: 8 }}>{favoriteError}</div>
+              <div role="alert" data-testid="detail-favorite-error" style={{ fontSize: 11.5, color: T.dangerText, lineHeight: '16px', marginBottom: 8 }}>{favoriteError}</div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '52px 1fr', gap: 10 }}>
             <button data-testid="detail-favorite" aria-label={room.favorite ? '찜 해제' : '찜하기'} onClick={onToggleFavorite} style={{ width: 52, height: 48, borderRadius: 12, border: `1px solid ${T.line200}`, background: RF.card, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-              <Icon name="heart" size={22} color={room.favorite ? T.accent500 : T.text900}/>
+              <HeartIcon on={room.favorite} size={22} color={T.text900}/>
             </button>
             {joined
               ? (
@@ -1806,7 +1808,10 @@ function ScreenApplySheet() {
     } catch (requestError) {
       setSubmitting(false);
       setRecruitmentClosed(['40926', '40905'].includes(String(requestError?.code ?? '')));
-      setError(window.userFacingError(requestError, '신청을 완료하지 못했어요. 잠시 후 다시 시도해주세요.'));
+      // 차단 관계(40305)는 누가 막았는지 드러내지 않고, 상세의 막힌 버튼과 같은 말로 알린다 (보안 검수 K-09).
+      setError(String(requestError?.code ?? '') === '40305'
+        ? '지금은 이 모임에 신청할 수 없어요.'
+        : window.userFacingError(requestError, '신청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     }
   };
   return (
@@ -1819,17 +1824,19 @@ function ScreenApplySheet() {
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.44)' }}/>
         </Photo>
         {/* 16 신청 시트는 이미 코스 히어로 사진 위에 떠 있다 — 표면만 bgRaised + l3로 다른 시트와 통일한다 (changeLog14) */}
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: T.bgRaised, borderRadius: '24px 24px 0 0', padding: '20px 20px 32px', boxShadow: T.l3 }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: T.bgRaised, borderRadius: '24px 24px 0 0', padding: '20px 20px 32px', boxShadow: T.l3, maxHeight: '100%', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ fontSize: 18, fontWeight: 900 }}>함께 가기 신청</div>
             <IconButton name="close" onClick={nav.back}/>
           </div>
+          {/* 자판이 열려 자리가 모자라면 가운데만 굴러가고 「신청하기」는 늘 보인다 (QA A-96) */}
+          <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
           {roomFull && (
             <div role="status" data-testid="apply-waitlist-note" style={{ marginTop: 12, padding: 12, borderRadius: 12, background: T.bgSubtle, border: `1px solid ${RF.softLine}`, fontSize: 12, lineHeight: '18px', color: T.text700 }}>
               지금 정원이 다 찼어요. 신청하면 <b>대기열</b>에 들어가고, 자리가 비면 순서대로 합류해요.
             </div>
           )}
-          <div style={{ fontSize: 13, fontWeight: 900, marginTop: 18 }}>한마디를 남겨주세요!</div>
+          <div style={{ fontSize: 13, fontWeight: 900, marginTop: 18 }}>한마디를 남겨 주세요!</div>
           {liveMode ? (
             <div style={{ marginTop: 10, borderRadius: 12, border: `1px solid ${T.line200}`, padding: '12px 14px 10px' }}>
               <textarea
@@ -1838,23 +1845,21 @@ function ScreenApplySheet() {
                 onChange={(event) => setMessage(event.target.value)}
                 aria-label="신청 한마디"
                 data-testid="apply-message"
-                placeholder={'간단한 인사나 기대하는 마음을\n남겨주세요 😊 (10자 이상 200자 이하)'}
+                placeholder={'간단한 인사나 기대하는 마음을\n남겨 주세요 😊 (10자 이상 200자 이하)'}
                 style={{ width: '100%', height: 74, border: 0, outline: 0, resize: 'none', background: 'transparent', color: T.text900, fontFamily: T.fontStack, fontSize: 13, lineHeight: '20px' }}
               />
-              <div style={{ textAlign: 'right', fontSize: 11, color: T.text400 }}>{message.length}/200</div>
+              <div style={{ textAlign: 'right', fontSize: 11, color: T.text500 }}>{message.length}/200</div>
             </div>
           ) : (
             <div style={{ marginTop: 10, height: 112, borderRadius: 12, border: `1px solid ${T.line200}`, padding: 14, color: T.text400, fontSize: 13, lineHeight: '20px' }}>
-              간단한 인사나 기대하는 마음을<br/>남겨주세요 😊 (10자 이상 200자 이하)
+              간단한 인사나 기대하는 마음을<br/>남겨 주세요 😊 (10자 이상 200자 이하)
               <div style={{ textAlign: 'right', marginTop: 30, fontSize: 11 }}>0/200</div>
             </div>
           )}
           <div style={{ fontSize: 13, fontWeight: 900, marginTop: 18 }}>내 소개 카드</div>
           <div style={{ marginTop: 10, borderRadius: 12, border: `1px solid ${RF.softLine}`, background: T.bgSubtle, padding: 12, display: 'flex', gap: 12 }}>
             {profile
-              ? (profile.profileImageUrl
-                ? <img src={profile.profileImageUrl} alt="" style={{ width: 54, height: 54, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-                : <span style={{ width: 54, height: 54, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={24} color={T.primary600}/></span>)
+              ? <ProfileAvatar src={profile.profileImageUrl} nickname={profile.nickname} size={54}/>
               : <AnimalAvatar kind="bear" size={54} bg={T.primary50}/>}
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 900 }}>{profile ? profile.nickname : '모여트립이'}</div>
@@ -1863,13 +1868,14 @@ function ScreenApplySheet() {
                 : <div style={{ fontSize: 12, color: T.text700, lineHeight: '18px', marginTop: 4 }}>자연 속에서 힐링하는 걸 좋아해요!<br/>사진 찍는 것도 좋아합니다</div>}
             </div>
           </div>
+          </div>
           {error && <div role="alert" style={{ marginTop: 12, fontSize: 12, color: T.dangerText, lineHeight: '17px' }}>{error}</div>}
           {liveMode && messageTooShort && (
             <div role="status" data-testid="apply-message-hint" style={{ marginTop: 10, fontSize: 11.5, color: T.text500, lineHeight: '17px' }}>
-              한마디는 10자 이상 적어주세요. ({trimmedMessage.length}/10)
+              한마디는 10자 이상 적어 주세요. ({trimmedMessage.length}/10)
             </div>
           )}
-          <Btn variant="primary" full disabled={submitting || recruitmentClosed || (liveMode && messageTooShort)} onClick={submit} style={{ marginTop: 18 }} testId="apply-submit">{recruitmentClosed ? '모집 종료' : submitting ? '신청하는 중...' : '신청하기'}</Btn>
+          <Btn variant="primary" full disabled={submitting || recruitmentClosed || (liveMode && messageTooShort)} onClick={submit} style={{ marginTop: 18, flexShrink: 0 }} testId="apply-submit">{recruitmentClosed ? '모집 종료' : submitting ? '신청하는 중...' : '신청하기'}</Btn>
         </div>
       </div>
     </Phone>
@@ -1993,7 +1999,7 @@ function ScreenCreateReview() {
             {selected && <Icon name="check" size={15} color={T.primary600} strokeWidth={3}/>}
           </div>
           <div style={{ fontSize: 11.5, color: T.text500, marginTop: 4, lineHeight: '17px' }}>{desc}</div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 7, fontSize: 11, fontWeight: 800, color: selected ? T.primary600 : T.text400 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 7, fontSize: 11, fontWeight: 800, color: selected ? T.primary600 : T.text500 }}>
             <Icon name={id === 'linked' ? 'lock' : 'refresh'} size={12} color="currentColor" strokeWidth={2}/>{note}
           </div>
         </div>
@@ -2078,18 +2084,18 @@ function ScreenCreateReview() {
               )}
               <div style={{ borderRadius: 14, border: `1px dashed ${T.line300}`, background: RF.card, padding: 16, textAlign: 'center' }}>
                 <div style={{ width: 46, height: 46, borderRadius: 999, background: T.primary50, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}><Icon name="pin" size={22} color={T.primary600}/></div>
-                <div style={{ fontSize: 13, fontWeight: 900, marginTop: 10 }}>{customSeed ? customSeed.title : '내 경로를 그려볼까요?'}</div>
+                <div style={{ fontSize: 13, fontWeight: 900, marginTop: 10 }}>{customSeed ? customSeed.title : '내 경로를 그려 볼까요?'}</div>
                 <div style={{ fontSize: 12, color: T.text500, marginTop: 6, lineHeight: '18px' }}>{customSeed ? `방문지 ${customSeed.places.length}곳` : <>방문지를 검색해 순서대로 담고, 시간만 적으면 끝이에요.<br/>최소 2개 · 최대 20개</>}</div>
                 <div style={{ marginTop: 12 }}><Btn variant="secondary" full icon={customSeed ? 'map' : 'plus'} onClick={() => nav.go('custom-course')}>{customSeed ? CONFIRM_SEED_LABEL : '코스 만들기 시작'}</Btn></div>
               </div>
               <div style={{ marginTop: 12, display: 'flex', gap: 9, alignItems: 'flex-start', padding: 13, borderRadius: 12, background: T.primary50, border: `1px solid ${T.primary100}` }}>
-                <Icon name="refresh" size={16} color={T.primary700}/><div style={{ flex: 1, fontSize: 12, lineHeight: '18px', color: T.primary700 }}>직접 만든 코스는 <b>여행이 확정되기 전까지</b> 호스트가 언제든 고칠 수 있어요. 수정하면 멤버 모두에게 알림이 가요.</div>
+                <Icon name="refresh" size={16} color={T.primary700}/><div style={{ flex: 1, fontSize: 12, lineHeight: '18px', color: T.primary700 }}>직접 만든 코스는 <b>여행이 확정되기 전까지</b> 호스트가 언제든 고칠 수 있어요. 수정하면 멤버에게 알림이 가요.</div>
               </div>
             </div>
           )}
         </div>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-          {pickError && <div role="alert" data-testid="course-pick-error" style={{ marginBottom: 8, fontSize: 11.5, fontWeight: 800, color: T.danger }}>{pickError}</div>}
+          {pickError && <div role="alert" data-testid="course-pick-error" style={{ marginBottom: 8, fontSize: 11.5, fontWeight: 800, color: T.dangerText }}>{pickError}</div>}
           <Btn variant="primary" full onClick={() => {
             window.__moyeoCourseSource = source;
             const chosen = rememberCourse();
@@ -2168,7 +2174,7 @@ const REPORT_SUBMIT_FAILED = '신고를 접수하지 못했어요.';
 // `noticeByCode` 는 서버 오류 코드를 **구분된 안내 문구**로 바꾼다. 「이미 신고했다」·
 // 「본인 글이다」처럼 다시 눌러도 달라지지 않는 결과를 붉은 오류 토스트로 뭉뚱그리지 않는다.
 function ReportReasonSheet({
-  title = '신고 사유를 알려주세요',
+  title = '신고 사유를 알려 주세요',
   subtitle = '',
   testId = 'report-reason-sheet',
   loadReasons,
@@ -2222,16 +2228,18 @@ function ReportReasonSheet({
   return (
     <div {...sheet.rootProps} data-testid={testId} style={{ position: 'absolute', inset: 0, zIndex: 40 }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: T.bgOverlay }}/>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: RF.card, borderRadius: '24px 24px 0 0', padding: '10px 20px 28px', boxShadow: T.l3, maxHeight: '86%', overflowY: 'auto' }}>
-        <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px' }}/>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: RF.card, borderRadius: '24px 24px 0 0', padding: '10px 20px 28px', boxShadow: T.l3, maxHeight: '86%', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px', flexShrink: 0 }}/>
         <div style={{ fontSize: 16, fontWeight: 900 }}>{title}</div>
         {subtitle && <div style={{ fontSize: 11.5, color: T.text500, marginTop: 6, lineHeight: '17px' }}>{subtitle}</div>}
+        {/* 자판이 열려 자리가 모자라면 가운데만 굴러가고 아래 버튼은 늘 보인다 (QA A-96) */}
+        <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
         {!done && (
           <div style={{ display: 'grid', gap: 6, marginTop: 14 }}>
             {reasons === null ? (
               failed ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div role="alert" data-testid={`${testId}-reasons-failed`} style={{ flex: 1, fontSize: 12, color: T.danger }}>불러오지 못했어요.</div>
+                  <div role="alert" data-testid={`${testId}-reasons-failed`} style={{ flex: 1, fontSize: 12, color: T.dangerText }}>불러오지 못했어요.</div>
                   <button type="button" onClick={() => setAttempt((n) => n + 1)} style={{ border: 0, background: 'transparent', fontSize: 12, fontWeight: 800, color: T.primary600, cursor: 'pointer', fontFamily: T.fontStack }}>다시 시도</button>
                 </div>
               ) : (
@@ -2265,13 +2273,14 @@ function ReportReasonSheet({
               maxLength={DETAILS_LIMIT}
               onChange={(event) => setDetails(event.target.value.slice(0, DETAILS_LIMIT))}
               aria-label="신고 상세"
-              placeholder="어떤 점이 문제인지 알려주세요 (선택)"
+              placeholder="어떤 점이 문제인지 알려 주세요 (선택)"
               style={{ width: '100%', boxSizing: 'border-box', height: 72, marginTop: 12, borderRadius: 12, border: `1px solid ${T.line200}`, padding: 12, fontSize: 13, lineHeight: '19px', fontFamily: T.fontStack, resize: 'none', outline: 'none', background: 'transparent', color: T.text900 }}
             />
-            <div style={{ fontSize: 11, color: T.text400, textAlign: 'right', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{details.length} / {DETAILS_LIMIT}</div>
+            <div style={{ fontSize: 11, color: T.text500, textAlign: 'right', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{details.length} / {DETAILS_LIMIT}</div>
           </>
         )}
-        {error && <div role="alert" data-testid={`${testId}-error`} style={{ fontSize: 12, color: T.danger, marginTop: 8 }}>{error}</div>}
+        </div>
+        {error && <div role="alert" data-testid={`${testId}-error`} style={{ fontSize: 12, color: T.dangerText, marginTop: 8 }}>{error}</div>}
         {done && <div role="status" data-testid={`${testId}-done`} style={{ fontSize: 13, color: T.text700, marginTop: 14, lineHeight: '20px' }}>{done}</div>}
         <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
           {!done && <Btn full disabled={!selected || busy} networkAction testId={`${testId}-submit`} onClick={submit}>{busy ? '접수 중...' : '신고하기'}</Btn>}
@@ -2333,17 +2342,19 @@ function SettlementReportSheet({ roomId, memberId, memberName, onClose }) {
   return (
     <div {...sheet.rootProps} data-testid="settlement-report-sheet" style={{ position: 'absolute', inset: 0, zIndex: 40 }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: T.bgOverlay }}/>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: RF.card, borderRadius: '24px 24px 0 0', padding: '10px 20px 28px', boxShadow: T.l3, maxHeight: '82%', overflowY: 'auto' }}>
-        <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px' }}/>
-        <div style={{ fontSize: 16, fontWeight: 900 }}>신고 사유를 알려주세요</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: RF.card, borderRadius: '24px 24px 0 0', padding: '10px 20px 28px', boxShadow: T.l3, maxHeight: '82%', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px', flexShrink: 0 }}/>
+        <div style={{ fontSize: 16, fontWeight: 900 }}>신고 사유를 알려 주세요</div>
         <div style={{ fontSize: 11.5, color: T.text500, marginTop: 6, lineHeight: '17px' }}>
           {memberName ? `${memberName}님을 신고해요. ` : ''}{window.SETTLEMENT_REPORT_GUIDE}
         </div>
+        {/* 자판이 열려 자리가 모자라면 가운데만 굴러가고 아래 버튼은 늘 보인다 (QA A-96) */}
+        <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
         <div style={{ display: 'grid', gap: 6, marginTop: 14 }}>
           {reasons === null ? (
             failed ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div role="alert" data-testid="settlement-report-reasons-failed" style={{ flex: 1, fontSize: 12, color: T.danger }}>불러오지 못했어요.</div>
+                <div role="alert" data-testid="settlement-report-reasons-failed" style={{ flex: 1, fontSize: 12, color: T.dangerText }}>불러오지 못했어요.</div>
                 <button type="button" onClick={() => setAttempt((n) => n + 1)} style={{ border: 0, background: 'transparent', fontSize: 12, fontWeight: 800, color: T.primary600, cursor: 'pointer', fontFamily: T.fontStack }}>다시 시도</button>
               </div>
             ) : (
@@ -2377,7 +2388,8 @@ function SettlementReportSheet({ roomId, memberId, memberName, onClose }) {
           placeholder="자세한 내용 (선택 · 300자)"
           style={{ width: '100%', boxSizing: 'border-box', height: 72, marginTop: 12, borderRadius: 12, border: `1px solid ${T.line200}`, padding: 12, fontSize: 13, lineHeight: '19px', fontFamily: T.fontStack, resize: 'none', outline: 'none', background: 'transparent', color: T.text900 }}
         />
-        {error && <div role="alert" style={{ fontSize: 12, color: T.danger, marginTop: 8 }}>{error}</div>}
+        </div>
+        {error && <div role="alert" style={{ fontSize: 12, color: T.dangerText, marginTop: 8 }}>{error}</div>}
         {done && <div role="status" data-testid="settlement-report-done" style={{ fontSize: 12, color: T.text500, marginTop: 8 }}>{done}</div>}
         <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
           {!done && <Btn full disabled={!selected || busy} onClick={submit}>{busy ? '보내는 중...' : '신고하기'}</Btn>}
@@ -2388,10 +2400,39 @@ function SettlementReportSheet({ roomId, memberId, memberName, onClose }) {
   );
 }
 
-function SpecialMessageCard({ message, voting = false, onVote = null, roomId = null, mine = false, onReport = null }) {
-  if (message.imageUrl) {
-    return <img src={message.imageUrl} alt={message.content || ''} style={{ display: 'block', maxWidth: 220, borderRadius: 10 }}/>;
-  }
+// 한 번 뜬 사진은 말풍선이 다시 그려져도 「불러오는 중」으로 돌아가지 않는다.
+const loadedChatPhotos = new Set();
+
+function ChatPhoto({ message, onReady }) {
+  const src = message.imageUrl;
+  const [state, setState] = React.useState(() => (loadedChatPhotos.has(src) ? 'ready' : 'loading'));
+  // 설명은 선택이다. 비워 보내면 서버가 「사진」으로 채워 주므로 그 값은 적지 않는다 (QA A-48).
+  const caption = message.content && message.content !== '사진' ? message.content : '';
+  // 안내가 사진이나 실패 문구로 바뀌면 높이도 달라진다 — 맨 아래를 보고 있었다면 따라 내려간다.
+  React.useLayoutEffect(() => { if (state !== 'loading') onReady?.(); }, [state, onReady]);
+  return (
+    <div data-testid={`chat-card-photo-${message.messageId}`}>
+      {state !== 'ready' && (
+        <div role="status" style={{ width: 220, maxWidth: '100%', height: 120, borderRadius: 10, background: T.bgSubtle, color: T.text500, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {state === 'failed' ? '사진을 불러오지 못했어요.' : '불러오는 중이에요…'}
+        </div>
+      )}
+      {state !== 'failed' && (
+        <img
+          src={src}
+          alt={caption || '사진'}
+          onLoad={() => { loadedChatPhotos.add(src); setState('ready'); }}
+          onError={() => setState('failed')}
+          style={{ display: state === 'ready' ? 'block' : 'none', maxWidth: 'min(220px, 100%)', borderRadius: 10 }}
+        />
+      )}
+      {caption && <div style={{ marginTop: 8, fontSize: 13, lineHeight: '19px', whiteSpace: 'pre-line' }}>{caption}</div>}
+    </div>
+  );
+}
+
+function SpecialMessageCard({ message, voting = false, onVote = null, roomId = null, mine = false, onReport = null, onPhotoReady = null }) {
+  if (message.imageUrl) return <ChatPhoto message={message} onReady={onPhotoReady}/>;
   if (message.tourismContent) {
     const place = message.tourismContent;
     return (
@@ -2412,7 +2453,7 @@ function SpecialMessageCard({ message, voting = false, onVote = null, roomId = n
       <div data-testid={`chat-card-location-${message.messageId}`}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
           <Icon name="map" size={13} color={T.accent700}/>
-          <span style={{ fontSize: 11, fontWeight: 800, color: T.accent700 }}>만날 위치</span>
+          <span style={{ fontSize: 11, fontWeight: 800, color: T.accentLabel }}>만날 위치</span>
         </div>
         {/* 기획 21 「지도·만남」 카드의 지도. 좌표가 있으면 **실제 카카오 지도**만 그린다(NO-MOCK R4) —
             좌표가 없거나 지도를 못 쓰면 MiniMap 이 스스로 아무것도 그리지 않는다.
@@ -2543,6 +2584,16 @@ function writeChatRoomHeaderCache(roomId, header) {
     window.localStorage?.setItem(`${CHAT_ROOM_HEADER_CACHE_PREFIX}${roomId}`, JSON.stringify(header));
   } catch (_) { /* 저장 공간이 없으면 캐시 없이 간다 */ }
 }
+// 로그인이 끝나면 앞사람의 방 제목을 지운다 (보안 검수 K-30).
+window.MoyeoChatRoomHeaders = {
+  clear() {
+    try {
+      Object.keys(window.localStorage)
+        .filter((key) => key.startsWith(CHAT_ROOM_HEADER_CACHE_PREFIX))
+        .forEach((key) => window.localStorage.removeItem(key));
+    } catch (_) { /* 저장소를 못 쓰면 지울 것도 없다 */ }
+  },
+};
 
 // ── 20 과거 메시지 잇기 (QA CHAT-015 · 안드 `beforeMessageId` 와 같은 규칙) ──
 //
@@ -2696,11 +2747,25 @@ function ChatRoomBody() {
   // 서버가 SUBSCRIBE 도 검사한다 — 참가자가 아닌 방은 거절된다.
   //
   // **폴링은 지우지 않았다.** 결정문대로 연결이 끊기거나 실패하면 폴링으로 떨어지고,
-  // 붙으면 폴링을 멈춘다. 재연결은 stomp-client 가 지수 백오프로 한다.
+  // 붙으면 느리게만 확인한다. 재연결은 stomp-client 가 지수 백오프로 한다.
   // 화면 복귀 때는 놓친 메시지를 조회 API 로 한 번 따라잡는다.
   const CHAT_POLL_MS = 5000;
+  // 내보내지면 서버가 구독만 끊고 연결은 남겨 둔다. 물어보지 않으면 알 길이 없어 붙어 있어도 확인한다(두 앱과 같은 15초).
+  const CHAT_POLL_CONNECTED_MS = 15000;
   // 'connected' 면 실시간, 아니면 폴링이 돈다. 화면 아래 안내에도 쓴다 — 조용히 멈추지 않는다.
   const [realtimeStatus, setRealtimeStatus] = React.useState('idle');
+  // 끊겼다가 3초 안에 다시 붙으면 말하지 않는다 — 줄이 잠깐 나왔다 사라지면 화면이 깜빡인다(두 앱과 같음).
+  const [realtimeDropped, setRealtimeDropped] = React.useState(false);
+  const [showRealtimeNotice, setShowRealtimeNotice] = React.useState(false);
+  React.useEffect(() => {
+    if (realtimeStatus !== 'connecting') setRealtimeDropped(realtimeStatus === 'waiting');
+  }, [realtimeStatus]);
+  React.useEffect(() => {
+    setShowRealtimeNotice(false);
+    if (!realtimeDropped) return undefined;
+    const timer = window.setTimeout(() => setShowRealtimeNotice(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [realtimeDropped]);
   // 폴링·실시간이 함께 쓰는 「목록 갈아끼우기」. 같은 끝 메시지면 state 를 건드리지 않는다(스크롤 안 튀게).
   const applyServerMessages = React.useCallback((incoming) => {
     if (!Array.isArray(incoming)) return;
@@ -2713,7 +2778,13 @@ function ChatRoomBody() {
     if (!roomId) return;
     window.MoyeoApi.roomMessages(roomId, { limit: CHAT_PAGE_SIZE })
       .then((result) => applyServerMessages(result?.messages))
-      .catch(() => { /* 한 번 실패했다고 화면을 비우지 않는다 */ });
+      .catch((error) => {
+        // 한 번 실패했다고 화면을 비우지 않는다. 403 만 예외다 — 열어 둔 사이 내보내졌으니 대화를 닫는다.
+        if (error?.status !== 403) return;
+        setLoadFailed(true);
+        setLoadError(error);
+        setMessages(null);
+      });
   }, [roomId, applyServerMessages]);
 
   // ── 위로 끝까지 올렸을 때 (CHAT-015) ──
@@ -2778,6 +2849,21 @@ function ChatRoomBody() {
     if (node.scrollHeight <= node.clientHeight) loadOlderMessages();
   }, [messages, hasOlder, loadingOlder, olderError, loadOlderMessages]);
 
+  // 사진은 글보다 늦게 떠서 그때 목록이 길어진다. 맨 아래를 보고 있었다면 새 사진까지 따라 내려간다 (QA A-48).
+  const keepAtBottom = React.useCallback(() => {
+    const node = messageScrollRef.current;
+    if (node && stickToBottomRef.current && !prependAnchorRef.current) node.scrollTop = node.scrollHeight;
+  }, []);
+  // 코스 줄·연결 안내처럼 늦게 붙는 줄이 목록 자리를 줄이면 맨 아래 글이 가려진다. 자리가 바뀔 때마다 다시 맞춘다.
+  const chatListReady = Boolean(room && messages && memberList);
+  React.useEffect(() => {
+    const node = messageScrollRef.current;
+    if (!chatListReady || !node || !window.ResizeObserver) return undefined;
+    const observer = new window.ResizeObserver(keepAtBottom);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [chatListReady, keepAtBottom]);
+
   const onMessageScroll = (event) => {
     const node = event.currentTarget;
     stickToBottomRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < CHAT_OLDER_TRIGGER_PX;
@@ -2802,21 +2888,30 @@ function ChatRoomBody() {
     return () => { active = false; offStatus(); unsubscribe(); };
   }, [liveMode, roomId, catchUpMessages]);
 
-  // ② 폴백 폴링 — **실시간이 붙어 있지 않을 때만** 돈다.
+  // ② 폴백 폴링 — 실시간이 붙어 있으면 느리게, 아니면 빠르게 돈다. 내보내진 방에서는 멈춘다.
   // 규칙은 그대로다: 탭이 보일 때만 돌고, 돌아오면 즉시 한 번 당긴다.
   React.useEffect(() => {
     if (!liveMode || !roomId) return undefined;
-    if (realtimeStatus === 'connected') return undefined;
+    if (loadError?.status === 403) return undefined;
+    const interval = realtimeStatus === 'connected' ? CHAT_POLL_CONNECTED_MS : CHAT_POLL_MS;
     let active = true;
     let timer = null;
     const pull = () => { if (active && !document.hidden) catchUpMessages(); };
-    const start = () => { if (timer == null) timer = window.setInterval(pull, CHAT_POLL_MS); };
+    const start = () => { if (timer == null) timer = window.setInterval(pull, interval); };
     const stop = () => { if (timer != null) { window.clearInterval(timer); timer = null; } };
     const onVisibility = () => { if (document.hidden) stop(); else { pull(); start(); } };
     document.addEventListener('visibilitychange', onVisibility);
     if (!document.hidden) start();
     return () => { active = false; stop(); document.removeEventListener('visibilitychange', onVisibility); };
-  }, [liveMode, roomId, realtimeStatus, catchUpMessages]);
+  }, [liveMode, roomId, realtimeStatus, loadError, catchUpMessages]);
+
+  // 붙어 있다가 끊기면 기다리지 않고 바로 한 번 읽는다. 로그인 유효 시간이 끝나 끊긴 것이면 여기서
+  // 갱신돼 곧바로 다시 붙고(보안 K-08), 내보내진 것이면 대화를 닫는다.
+  const wasConnectedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (wasConnectedRef.current && realtimeStatus !== 'connected') catchUpMessages();
+    wasConnectedRef.current = realtimeStatus === 'connected';
+  }, [realtimeStatus, catchUpMessages]);
 
   // ③ 화면 복귀 따라잡기 — 실시간이든 아니든, 숨어 있는 동안 놓친 것을 한 번 받아온다.
   React.useEffect(() => {
@@ -2856,14 +2951,26 @@ function ChatRoomBody() {
   const [sendError, setSendError] = React.useState('');
   // 정산 카드에서 고른 신고 대상 메시지. null 이면 시트가 닫혀 있다.
   const [settlementReportTarget, setSettlementReportTarget] = React.useState(null);
+  // 보냈는데 답을 못 받은 글 { content, after }. 서버에는 닿았을 수 있어 그대로 다시 보내면 두 번 보인다 (QA-C15).
+  const [unconfirmed, setUnconfirmed] = React.useState(null);
+  // 알고 보니 도착해 있으면 입력칸을 비운다.
+  React.useEffect(() => {
+    if (!unconfirmed || !window.MoyeoApi?.arrivedRoomMessage(messages, unconfirmed.content, unconfirmed.after)) return;
+    setDraft((current) => (current.trim() === unconfirmed.content ? '' : current));
+    setUnconfirmed(null);
+    setSendError('');
+  }, [messages, unconfirmed]);
   const sendServerMessage = async () => {
     const sent = draft;
     const content = sent.trim();
     if (!content || sending) return;
+    const triedAfter = unconfirmed?.content === content ? unconfirmed.after : null;
+    const lastKnownId = Math.max(0, ...(messages || []).map((message) => Number(message.messageId) || 0));
     setSending(true);
     setSendError('');
+    setUnconfirmed(null);
     try {
-      const created = await window.MoyeoApi.sendRoomMessage(roomId, content);
+      const created = await window.MoyeoApi.sendRoomMessageOnce(roomId, content, triedAfter);
       // 보내는 동안 사용자가 다음 문장을 치고 있을 수 있다. 무조건 비우면 **그 글자가 사라진다**
       // (QA CHAT-012). 보낸 그 문장이 그대로 남아 있을 때만 비운다.
       setDraft((current) => (current === sent ? '' : current));
@@ -2872,6 +2979,9 @@ function ChatRoomBody() {
       else applyServerMessages((await window.MoyeoApi.roomMessages(roomId, { limit: CHAT_PAGE_SIZE }))?.messages || []);
     } catch (error) {
       setSendError(window.userFacingError(error, '메시지를 보내지 못했어요.'));
+      setUnconfirmed({ content, after: triedAfter ?? lastKnownId });
+      // 내보내진 방이면 대화를 닫고, 답만 못 받은 것이면 도착한 글을 찾는다.
+      catchUpMessages();
     }
     setSending(false);
   };
@@ -2903,18 +3013,20 @@ function ChatRoomBody() {
     const time = window.MoyeoApi.formatClock(message.createdAt);
     // 카드형 메시지는 일반 버블보다 넓고 흰 표면을 쓴다 — 내 카드도 초록 말풍선에 넣으면 카드가 안 읽힌다.
     const card = isSpecialMessageCard(message);
+    // 내 사진은 앱처럼 내 말풍선 색 위에 올린다. 나머지 카드는 흰 표면 그대로다.
+    const tinted = me && (!card || Boolean(message.imageUrl));
     return (
       <div style={{ display: 'flex', justifyContent: me ? 'flex-end' : 'flex-start', gap: 8, alignItems: 'flex-end', marginBottom: 14 }}>
-        {!me && <ProfileAvatar src={sender?.profileImageUrl} size={30}/>}
+        {!me && <ProfileAvatar src={sender?.profileImageUrl} nickname={message.senderNickname} size={30}/>}
         <div style={card ? { minWidth: 0, flex: '0 1 268px' } : undefined}>
           {!me && <div style={{ fontSize: 10, color: T.text500, margin: '0 0 4px 2px' }}>{message.senderNickname}</div>}
           <div style={{ display: 'flex', flexDirection: me ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 6 }}>
-            <div style={{ maxWidth: card ? 268 : 244, flex: card ? 1 : undefined, minWidth: 0, background: (me && !card) ? 'var(--moyeo-chat-mine)' : RF.card, border: (me && !card) ? 'none' : `1px solid ${RF.softLine}`, borderRadius: card ? 14 : (me ? '16px 16px 4px 16px' : '16px 16px 16px 4px'), padding: card ? 13 : '10px 13px', fontSize: 13, lineHeight: '19px', color: T.text900, whiteSpace: card ? 'normal' : 'pre-line' }}>
+            <div style={{ maxWidth: card ? 268 : 244, flex: card ? 1 : undefined, minWidth: 0, background: tinted ? 'var(--moyeo-chat-mine)' : RF.card, border: tinted ? 'none' : `1px solid ${RF.softLine}`, borderRadius: card ? 14 : (me ? '16px 16px 4px 16px' : '16px 16px 16px 4px'), padding: card ? 13 : '10px 13px', fontSize: 13, lineHeight: '19px', color: T.text900, whiteSpace: card ? 'normal' : 'pre-line' }}>
               {/* roomId·mine 은 정산 카드의 신고 진입점이 쓴다 — 21 견본 화면에는 방이 없어
                   기본값(null·false)으로 두고, 거기서는 신고 버튼이 그려지지 않는다. */}
-              <SpecialMessageCard message={message} voting={votingMessageId === message.messageId} onVote={voteOnPoll} roomId={roomId} mine={me} onReport={setSettlementReportTarget}/>
+              <SpecialMessageCard message={message} voting={votingMessageId === message.messageId} onVote={voteOnPoll} roomId={roomId} mine={me} onReport={setSettlementReportTarget} onPhotoReady={keepAtBottom}/>
             </div>
-            {time && <div style={{ fontSize: 10, color: T.text400, flexShrink: 0 }}>{time}</div>}
+            {time && <div style={{ fontSize: 10, color: T.text500, flexShrink: 0 }}>{time}</div>}
             {/* 내가 보낸 메시지를 지울 길이 화면에 없었다 — 20-6(`message-delete`) 화면은
                 완성돼 있는데 `nav.go('message-delete')` 호출부가 0건이었다 (W-37). */}
             {me && room?.status !== 'CANCELLED' && message.content !== '삭제된 메시지입니다' && (
@@ -2922,7 +3034,7 @@ function ChatRoomBody() {
                 type="button"
                 data-testid={`chat-message-delete-${message.messageId}`}
                 onClick={() => nav.go('message-delete', { params: { messageId: message.messageId } })}
-                style={{ border: 0, background: 'transparent', padding: 0, flexShrink: 0, cursor: 'pointer', fontSize: 10, fontWeight: 800, color: T.text400, fontFamily: T.fontStack }}>삭제</button>
+                style={{ border: 0, background: 'transparent', padding: 0, flexShrink: 0, cursor: 'pointer', fontSize: 10, fontWeight: 800, color: T.text500, fontFamily: T.fontStack }}>삭제</button>
             )}
           </div>
         </div>
@@ -2961,7 +3073,7 @@ function ChatRoomBody() {
           {cancelled
             ? <> · <b style={{ color: T.dangerText }}>모집 취소</b></>
             : room.status === 'CONFIRMED'
-              ? <> · <b style={{ color: T.primary700 }}>여행 확정</b></>
+              ? <> · <b style={{ color: T.primary700 }}>{window.MoyeoApi.confirmedTripLabel(room)}</b></>
             : window.MoyeoApi.deadlineLabel(room.recruitmentDDay) && <> · <b style={{ color: T.deadlineText }}>{window.MoyeoApi.deadlineLabel(room.recruitmentDDay)}</b></>}
         </div>
         {conditions.length > 0 && (
@@ -2974,14 +3086,12 @@ function ChatRoomBody() {
             한 번 지나가면 다시 열 수 없었다. iOS `chat.roadmap`·안드 `chat-roadmap` 과
             같은 자리(머리말 아래 · 고정 공지 위)·같은 문구·같은 셰브런을 쓴다. */}
         {roadmap && (() => {
-          const places = roadmap.places || [];
-          const done = places.filter((place) => place.progress === 'COMPLETED').length;
-          const current = roadmap.currentPlace || places.find((place) => place.progress === 'CURRENT') || null;
-          const next = roadmap.nextPlace || places.find((place) => place.progress === 'UPCOMING') || null;
+          // 숫자와 다음 일정은 여행 당일 화면과 같은 함수가 정한다 (QA A-60 · A-61).
+          const progress = window.MoyeoApi.tripDayProgress(roadmap, room);
           const headline = [
             roadmap.dayNumber != null ? `${roadmap.dayNumber}/${roadmap.totalDays}일차` : null,
-            `방문지 ${done}/${places.length}`,
-            current?.title || null,
+            progress.countText,
+            progress.currentTitle,
           ].filter(Boolean).join(' · ');
           return (
             <button
@@ -2993,7 +3103,7 @@ function ChatRoomBody() {
               <Icon name="pin" size={15} color={T.primary700}/>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 900, color: T.primary700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{headline}</div>
-                <div style={{ fontSize: 10.5, color: T.primary600, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{next ? `다음 ${next.title}` : '오늘의 일정 보기'}</div>
+                <div style={{ fontSize: 10.5, color: T.primary600, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{progress.nextText ? `다음 ${progress.nextText}` : '오늘의 일정 보기'}</div>
               </div>
               {/* 눌리는 띠라는 것이 보여야 한다 — 네이티브의 chevron 과 같은 자리다. */}
               <Icon name="arrow" size={14} color={T.primary600}/>
@@ -3028,7 +3138,7 @@ function ChatRoomBody() {
           {olderError
             ? (
               <div data-testid="chat-older-error" style={{ padding: '4px 0 14px', textAlign: 'center' }}>
-                <div role="alert" style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{olderError}</div>
+                <div role="alert" style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{olderError}</div>
                 {olderRetryable && (
                   <button
                     type="button"
@@ -3045,7 +3155,7 @@ function ChatRoomBody() {
             )}
           {/* 서버가 끝이라고 한 뒤에만 「여기가 처음」이라고 적는다 — 추측으로 적지 않는다. */}
           {!hasOlder && !loadingOlder && !olderError && messages.length >= CHAT_PAGE_SIZE && (
-            <div data-testid="chat-older-end" style={{ padding: '2px 0 14px', textAlign: 'center', fontSize: 11.5, color: T.text400 }}>대화의 처음이에요.</div>
+            <div data-testid="chat-older-end" style={{ padding: '2px 0 14px', textAlign: 'center', fontSize: 11.5, color: T.text500 }}>대화의 처음이에요.</div>
           )}
           {/* 날짜 구분선이 없어 어제 온 메시지와 오늘 온 메시지가 'HH:MM' 만으로 나란히 보였다 (W-38).
               날이 바뀌는 자리에만 한 줄을 넣는다 — iOS·안드로이드 채팅과 같은 모양이다. */}
@@ -3069,10 +3179,10 @@ function ChatRoomBody() {
           })}
         </div>
         <div style={{ flexShrink: 0, padding: '10px 14px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-          {sendError && <div role="alert" style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{sendError}</div>}
+          {sendError && <div role="alert" style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{sendError}</div>}
           {/* 결정 ⑤: 실시간이 끊겼을 때 **조용히 멈추지 않는다.** 폴백 폴링이 돌고 있으니
               「안 된다」가 아니라 「느려질 수 있다」로 적는다. 붙어 있을 때는 아무 말도 하지 않는다. */}
-          {serverMode && realtimeStatus === 'waiting' && (
+          {serverMode && showRealtimeNotice && (
             <div role="status" data-testid="chat-realtime-offline" style={{ fontSize: 11.5, color: T.warningText, marginBottom: 7 }}>
               실시간 연결이 끊겼어요. 다시 연결하는 동안에는 새 메시지가 조금 늦게 보일 수 있어요.
             </div>
@@ -3114,7 +3224,7 @@ function ChatRoomBody() {
   const chatRetryable = loadFailed && window.errorAllowsRetry(loadError);
   const chatFailureText = chatForbidden
     ? '이 모임의 대화를 볼 수 없어요. 참여 중인 모임인지 확인해 주세요.'
-    : window.screenErrorText(loadError, '대화를 불러오지 못했어요. 연결되면 지난 대화를 보여드려요.');
+    : window.screenErrorText(loadError, '대화를 불러오지 못했어요. 연결되면 지난 대화를 보여 드려요.');
   return (
       <div data-testid="chat-room-unavailable" style={{ height: '100%', background: RF.bg, paddingTop: 46, position: 'relative' }}>
         <Header title={offlineHeader?.title || ''} left center onBack={nav.back}/>
@@ -3126,7 +3236,8 @@ function ChatRoomBody() {
         <div role="status" data-testid="chat-room-unavailable-text" style={{ padding: '48px 20px', textAlign: 'center', color: T.text500, fontSize: 13, lineHeight: '21px' }}>
           {!liveMode
             ? '로그인하면 모집 중인 모임을 볼 수 있어요.'
-            : (loadFailed ? chatFailureText : '참여 중인 모임이 없어요.')}
+            // 받는 중에 「모임이 없어요」라고 단정하지 않는다 — 방 번호가 없을 때만 없는 것이다 (QA-C12).
+            : (loadFailed ? chatFailureText : (roomId ? '불러오는 중이에요…' : '참여 중인 모임이 없어요.'))}
         </div>
         {liveMode && chatRetryable && (
           <div style={{ textAlign: 'center' }}>
@@ -3140,21 +3251,40 @@ function ChatRoomBody() {
 // 서버 프로필 이미지가 있으면 사진, 없으면 닉네임의 동물을 따른다.
 // 화면마다 kind 를 고정하면(예전 kind="bear") "따스한 사슴" 계정에 곰이 뜬다 —
 // 닉네임 → 동물 표는 MoyeoApi.avatarForNickname 하나만 쓴다.
-function ProfileAvatar({ src, nickname, size = 34 }) {
+// 별명을 모르면 표에 없는 동물과 같이 발자국이다 — 두 앱과 같다.
+function ProfileAvatar({ src, nickname, size = 34, bg = T.primary50 }) {
   const avatar = window.MoyeoApi?.avatarForNickname?.(nickname);
   // 이미지가 없을 때(또는 정말 못 불러왔을 때) 그리는 닉네임 아바타.
   const nicknameAvatar = (() => {
-    if (avatar?.kind) return <AnimalAvatar kind={avatar.kind} size={size} bg={T.primary50}/>;
-    if (avatar?.emoji) {
-      return <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: Math.round(size * 0.56), lineHeight: 1 }}>{avatar.emoji}</span>;
-    }
-    return <span style={{ width: size, height: size, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="user" size={Math.round(size * 0.5)} color={T.primary600}/></span>;
+    if (avatar?.kind) return <AnimalAvatar kind={avatar.kind} size={size} bg={bg}/>;
+    return <span aria-hidden="true" style={{ width: size, height: size, borderRadius: 999, background: bg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: Math.round(size * 0.56), lineHeight: 1 }}>{avatar?.emoji || '🐾'}</span>;
   })();
   // **이미지가 있으면 반드시 이미지다.** 다른 화면과 같은 CachedImage 로 그리고,
   // 닉네임 아바타는 URL 이 없거나 이미지가 정말 실패했을 때만 나온다
   // (CachedImage 는 <img src> 를 먼저 그려서 아바타가 번쩍이지 않는다).
   if (!src) return nicknameAvatar;
-  return <CachedImage src={src} alt="" fallback={nicknameAvatar} style={{ width: size, height: size, borderRadius: 999, objectFit: 'cover', background: T.primary50, flexShrink: 0 }}/>;
+  return <CachedImage src={src} alt="" fallback={nicknameAvatar} style={{ width: size, height: size, borderRadius: 999, objectFit: 'cover', background: bg, flexShrink: 0 }}/>;
+}
+
+// 모집 상세 응답의 호스트·참가자에는 별명이 없다. 사진이 없거나 못 불러올 때 그릴 동물 그림에만 쓰려고 따로 받는다(두 앱과 같다).
+// 멤버 목록은 모임에 속한 사람에게만 열려 있어 그때만 부른다. 실패하면 발자국으로 둔다.
+function useRoomNicknames(room) {
+  const [nicknames, setNicknames] = React.useState({});
+  React.useEffect(() => {
+    if (!room) return undefined;
+    let active = true;
+    const add = (users) => { if (active) setNicknames((current) => users.reduce((all, user) => ({ ...all, [user.userId]: user.nickname }), { ...current })); };
+    const participants = room.participants || [];
+    const mine = String(window.MoyeoApi.myUserId() ?? '');
+    if (participants.some((member) => String(member.userId) === mine)) {
+      window.MoyeoApi.roomMembers(room.roomId).then((result) => add(result?.members || [])).catch(() => {});
+    }
+    if (room.hostId != null) {
+      window.MoyeoApi.publicProfile(room.hostId).then((profile) => add([{ userId: room.hostId, nickname: profile?.nickname }])).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [room?.roomId]);
+  return nicknames;
 }
 
 function ScreenFeed() {
@@ -3250,7 +3380,7 @@ function ScreenFeed() {
                 )}
               </div>
               {feed.trip?.courseTitle && <div style={{ fontSize: 15, fontWeight: 900, marginTop: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{feed.trip.courseTitle}</div>}
-              {feed.content && <div style={{ fontSize: 12, color: T.text700, marginTop: 5, lineHeight: '18px' }}>{feed.content}</div>}
+              {feed.content && <div style={{ fontSize: 12, color: T.text700, marginTop: 5, lineHeight: '18px', whiteSpace: 'pre-line' }}>{feed.content}</div>}
               {/* 예전에는 `slice(0, 2)` 로 앞 2장만 나란히 그렸다 — 3장 이상이면 목록에서 볼 길이 없었다.
                   이제 상세와 같은 페이저로 전부 넘겨 본다 (결정 ⑪ · FEED-PHOTO-CANON §2). */}
               {feed.images?.length > 0 && (
@@ -3259,13 +3389,13 @@ function ScreenFeed() {
                 </div>
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 12, fontSize: 12, color: T.text700 }}>
-                <button onClick={(event) => likeServerFeed(event, feed.feedId)} aria-label="좋아요" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: 'none', background: 'transparent', padding: 0, fontSize: 12, color: feed.liked ? T.accent500 : T.text700, fontFamily: T.fontStack, cursor: 'pointer' }}>
-                  <Icon name="heart" size={17} color={feed.liked ? T.accent500 : T.text700}/>{feed.likeCount}
+                <button onClick={(event) => likeServerFeed(event, feed.feedId)} aria-label="좋아요" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: 'none', background: 'transparent', padding: 0, fontSize: 12, color: T.text700, fontFamily: T.fontStack, cursor: 'pointer' }}>
+                  <HeartIcon on={feed.liked} size={17}/>{feed.likeCount}
                 </button>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="chat" size={17} color={T.text700}/>{feed.commentCount}</span>
               </div>
               {likeError[feed.feedId] && (
-                <div role="alert" data-testid={`feed-post-${feed.feedId}-like-error`} style={{ fontSize: 11.5, color: T.danger, marginTop: 6, lineHeight: '17px' }}>{likeError[feed.feedId]}</div>
+                <div role="alert" data-testid={`feed-post-${feed.feedId}-like-error`} style={{ fontSize: 11.5, color: T.dangerText, marginTop: 6, lineHeight: '17px' }}>{likeError[feed.feedId]}</div>
               )}
             </div>
           ))}
@@ -3448,7 +3578,7 @@ function FeedDetailBody({ feed, nav, visibilityLabel, composer = null,
                 <div
                   onClick={() => { if (feed.author?.userId) nav.go('public-profile', { params: { userId: feed.author.userId } }); }}
                   style={{ display: 'flex', alignItems: 'center', gap: 9, flex: 1, cursor: 'pointer' }}>
-                  <ProfileAvatar src={feed.author?.profileImageUrl} size={34}/>
+                  <ProfileAvatar src={feed.author?.profileImageUrl} nickname={feed.author?.nickname} size={34}/>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 12, fontWeight: 900 }}>{feed.author?.nickname}</div>
                     <div style={{ fontSize: 10, color: T.text500, marginTop: 2 }}>{window.MoyeoApi.formatRelative(feed.createdAt)}</div>
@@ -3464,7 +3594,7 @@ function FeedDetailBody({ feed, nav, visibilityLabel, composer = null,
               {feed.trip?.courseTitle && <div style={{ fontSize: 15, fontWeight: 900, marginTop: 14 }}>{feed.trip.courseTitle}</div>}
               {feed.trip?.startDate && <div style={{ fontSize: 12, color: T.text500, marginTop: 5 }}>{window.MoyeoApi.formatDate(feed.trip.startDate)}{feed.trip.endDate ? ` - ${window.MoyeoApi.formatDate(feed.trip.endDate)}` : ''}</div>}
               <FeedDetailPhotoPager images={feed.images} height={198}/>
-              {feed.content && <div style={{ fontSize: 13, lineHeight: '21px', marginTop: 14 }}>{feed.content}</div>}
+              {feed.content && <div style={{ fontSize: 13, lineHeight: '21px', marginTop: 14, whiteSpace: 'pre-line' }}>{feed.content}</div>}
               {/* 「방문지 N곳」은 **누를 수 있는 자리**다 (정본 FEED-COMMENT-PREVIEW-CANON 보충 ·
                   2026-09-14). 눌러 14 코스 상세로 가면 지도와 방문지 순서가 보인다.
                   `feed.trip.courseId` 가 이미 응답에 있어 추가 API 가 필요 없다.
@@ -3493,14 +3623,17 @@ function FeedDetailBody({ feed, nav, visibilityLabel, composer = null,
                   )}
                 </div>
               )}
-              {/* 「좋아요 N개 · 댓글 N개」는 **개수 표시만** 한다 — 진입 기능을 뺐다(정본 §규칙).
+              {/* 좋아요는 목록 카드·두 앱처럼 **하트 + 개수** 버튼이다 — 글자만 있으면 누르는 자리인지 모른다 (QA A-82).
+                  「댓글 N개」는 **개수 표시만** 한다 — 진입 기능을 뺐다(정본 §규칙).
                   같은 기능을 위아래 두 군데 두지 않는다. 들어가는 길은 댓글 **아래** 한 줄이다. */}
-              <div style={{ display: 'flex', gap: 18, marginTop: 18, paddingBottom: 14, borderBottom: `1px solid ${RF.softLine}`, fontSize: 13, color: T.text700 }}>
-                <span onClick={onToggleLike} style={{ cursor: 'pointer', color: feed.liked ? T.accent500 : T.text700 }}>좋아요 {feed.likeCount}개</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 18, paddingBottom: 14, borderBottom: `1px solid ${RF.softLine}`, fontSize: 13, color: T.text700 }}>
+                <button type="button" data-testid="feed-detail-like" onClick={onToggleLike} aria-pressed={Boolean(feed.liked)} aria-label={`좋아요 ${feed.likeCount}개`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: 'none', background: 'transparent', padding: '13px 10px', margin: '-13px -10px', minWidth: 44, fontSize: 13, color: T.text700, fontFamily: T.fontStack, cursor: 'pointer' }}>
+                  <HeartIcon on={feed.liked} size={18}/>{feed.likeCount}
+                </button>
                 <span data-testid="feed-detail-comment-count">댓글 {feed.commentCount}개</span>
               </div>
               {likeError && (
-                <div role="alert" data-testid="feed-detail-like-error" style={{ fontSize: 11.5, color: T.danger, marginTop: 8, lineHeight: '17px' }}>{likeError}</div>
+                <div role="alert" data-testid="feed-detail-like-error" style={{ fontSize: 11.5, color: T.dangerText, marginTop: 8, lineHeight: '17px' }}>{likeError}</div>
               )}
               {/* 최상위 댓글 3건 + 각 댓글의 대댓글 2건까지. `replies` 는 이미 응답에 들어 있어
                   추가 호출을 만들지 않는다. 2개를 넘으면 `답글 N개 더 보기` 로 접고, 눌러도
@@ -3542,7 +3675,7 @@ function FeedDetailBody({ feed, nav, visibilityLabel, composer = null,
                   댓글 {feed.commentCount}개 전체 보기 →
                 </button>
               ) : (
-                <div data-testid="feed-detail-comment-empty" style={{ marginTop: 14, padding: '12px 0', textAlign: 'center', fontSize: 12.5, color: T.text500 }}>첫 댓글을 남겨보세요.</div>
+                <div data-testid="feed-detail-comment-empty" style={{ marginTop: 14, padding: '12px 0', textAlign: 'center', fontSize: 12.5, color: T.text500 }}>첫 댓글을 남겨 보세요.</div>
               )}
             </div>
             {/* 입력창은 화면이 넘겨준다. 배경으로 깔릴 때는 없다 — 댓글 상태는 화면 것이다. */}
@@ -3637,7 +3770,7 @@ function ScreenFeedDetail() {
           commentPreview={commentPreview}
           composer={(
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 16px 28px', borderTop: `1px solid ${RF.softLine}`, background: RF.card }}>
-              {commentError && <div role="alert" data-testid="feed-detail-comment-error" style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{commentError}</div>}
+              {commentError && <div role="alert" data-testid="feed-detail-comment-error" style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{commentError}</div>}
               <div style={{ display: 'flex', gap: 8 }}>
                 <Composer value={comment} onChange={setComment} onSend={sendComment} placeholder="댓글을 입력하세요..." fontSize={12} inputLabel="댓글 입력" limit={500} testId="feed-detail-composer"/>
               </div>

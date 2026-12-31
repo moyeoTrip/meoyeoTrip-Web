@@ -53,10 +53,14 @@ const MOYEO_THEME_CSS = `
   --moyeo-primary-700: #155735;
   --moyeo-accent-100: #FFE4DA;
   --moyeo-accent-700: #B64227;
+  --moyeo-accent-label: #A84A00;
+  --moyeo-heart-line: #B64227;
   --moyeo-warning-bg: #FFF1D6;
   --moyeo-warning-text: #714B12;
   --moyeo-danger-bg: #FFDDD8;
   --moyeo-danger-text: #B73520;
+  --moyeo-danger-fill: #B73520;
+  --moyeo-danger-fill-pressed: #8F2817;
   /* 프로필 커버 — 다크 모드에서도 앱과 같은 어두운 초록이 되게 토큰으로 뺀다 */
   --moyeo-cover-top: #C9E9C9;
   --moyeo-cover-bottom: #EAF4E5;
@@ -122,10 +126,14 @@ const MOYEO_THEME_CSS = `
   --moyeo-primary-700: #B4DDC3;
   --moyeo-accent-100: #46231A;
   --moyeo-accent-700: #FFAE95;
+  --moyeo-accent-label: #FFA766;
+  --moyeo-heart-line: #FF7550;
   --moyeo-warning-bg: #3A2B12;
   --moyeo-warning-text: #F0C77A;
   --moyeo-danger-bg: #44201A;
   --moyeo-danger-text: #FFAEA0;
+  --moyeo-danger-fill: #D14029;
+  --moyeo-danger-fill-pressed: #B73520;
   --moyeo-cover-top: #16342A;
   --moyeo-cover-bottom: #0E241D;
   --moyeo-cover-hill: #2E6B4B;
@@ -143,6 +151,11 @@ const MOYEO_THEME_CSS = `
 html, body {
   background: var(--moyeo-canvas-bg) !important;
   color: var(--moyeo-text-900);
+}
+
+/* 붉은 버튼은 누르는 동안 한 단 어두워진다 (두 앱과 같은 값). */
+button[data-tone="danger"]:active:not(:disabled) {
+  background: var(--moyeo-danger-fill-pressed) !important;
 }
 
 /* 12 검색은 지우기 버튼을 직접 그린다 — 브라우저 기본 X 까지 나오면 두 개가 된다. */
@@ -311,19 +324,25 @@ const T = {
   accent300: '#FFAE95',
   accent500: '#FF7550',
   accent700: 'var(--moyeo-accent-700)',
+  // 오류가 아닌 작은 주황 글자. accent500 은 흐리고 accent700 은 오류색과 헷갈린다 (iOS·안드와 같은 값).
+  accentLabel: 'var(--moyeo-accent-label)',
 
   // Semantic
   success: '#2D8F5A',
   warning: '#E8A547',
   warningBg: 'var(--moyeo-warning-bg)',
   warningText: 'var(--moyeo-warning-text)',
+  // 오류 테두리·아이콘용. 흰 글자를 얹으면 3.6:1 이라 버튼 바탕에는 `dangerFill` 을 쓴다.
   danger: '#E85547',
+  // 되돌리기 어려운 동작의 버튼 바탕 — 흰 글자가 라이트 5.9:1, 다크 4.7:1. `data-tone="danger"` 와 함께 쓴다.
+  dangerFill: 'var(--moyeo-danger-fill)',
   dangerBg: 'var(--moyeo-danger-bg)',
   dangerText: 'var(--moyeo-danger-text)',
   info: '#4A90E2',
 
   // 표면 보조 — 이미지/지도 위 패널, 아바타 링, 채팅 캔버스, 시스템 메시지
   overlayPanel: 'var(--moyeo-overlay-panel)',
+  heartLine: 'var(--moyeo-heart-line)',
   coverTop: 'var(--moyeo-cover-top)',
   coverBottom: 'var(--moyeo-cover-bottom)',
   coverHill: 'var(--moyeo-cover-hill)',
@@ -362,7 +381,7 @@ const T = {
 };
 
 // Phosphor-style icon set as tiny SVG strings
-const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) => {
+const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6, fill = 'none' }) => {
   const lucideNames = {
     arrow: 'ChevronRight', back: 'ChevronLeft', bell: 'Bell', bookmark: 'Bookmark',
     calendar: 'CalendarDays', camera: 'Camera', chat: 'MessageCircle', check: 'Check',
@@ -373,7 +392,7 @@ const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) =>
     phone: 'Phone', pin: 'MapPin', plus: 'Plus', poll: 'ChartNoAxesColumnIncreasing',
     refresh: 'RefreshCw', search: 'Search', send: 'Send', settings: 'Settings',
     share: 'Share2', sparkle: 'Sparkles', star: 'Star', sun: 'Sun', user: 'CircleUserRound',
-    users: 'Users', warning: 'TriangleAlert',
+    transit: 'TramFront', users: 'Users', userPlus: 'UserRoundPlus', warning: 'TriangleAlert',
   };
   const iconNode = window.lucide?.icons?.[lucideNames[name]];
   if (iconNode && window.lucide?.createElement) {
@@ -381,6 +400,7 @@ const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) =>
       width: size,
       height: size,
       stroke: color,
+      fill,
       'stroke-width': strokeWidth,
       'aria-hidden': 'true',
       focusable: 'false',
@@ -400,6 +420,7 @@ const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) =>
     compass: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 15 1.5-4.5L15 9l-1.5 4.5L9 15Z"/></g>,
     users: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 5 5"/></g>,
     feed: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 14h6"/></g>,
+    userPlus: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></g>,
     user: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>,
     check: <path d="m5 12 5 5 9-10" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"/>,
     star: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6L12 17l-5.4 2.8 1-6L3.2 9.5l6.1-.9L12 3Z" fill={color} stroke="none"/>,
@@ -415,7 +436,7 @@ const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) =>
     share: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8 11 8-4M8 13l8 4"/></g>,
     sun: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4l1.4-1.4M17 7l1.4-1.4"/></g>,
     refresh: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></g>,
-    heart: <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z" fill={color} stroke="none"/>,
+    heart: <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z" fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round"/>,
     arrow: <path d="m9 6 6 6-6 6" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"/>,
     close: <g stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18"/></g>,
     camera: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></g>,
@@ -426,6 +447,7 @@ const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) =>
     flag: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></g>,
     poll: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round"><path d="M6 19V11M12 19V5M18 19v-9"/></g>,
     money: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></g>,
+    transit: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="4" width="14" height="13" rx="2"/><path d="M5 11h14M8.5 14v.01M15.5 14v.01M8 17l-2 4M16 17l2 4"/></g>,
     note: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round"><path d="M5 4h10l4 4v12H5V4Z"/><path d="M15 4v4h4M8 12h8M8 16h6"/></g>,
     warning: <g fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.5v.01"/></g>,
   };
@@ -436,4 +458,10 @@ const Icon = ({ name, size = 24, color = 'currentColor', strokeWidth = 1.6 }) =>
   );
 };
 
-Object.assign(window, { T, Icon });
+// 찜·좋아요 하트. 켜지면 속을 채운다 — 테두리 색만 바뀌면 켜졌는지 알아보기 어렵다 (QA A-56).
+// 색은 두 앱과 같다. 밝은 화면에서는 외곽선을 짙게 둘러 흰 바탕에서도 또렷하게 보인다.
+const HeartIcon = ({ on = false, size = 20, color = T.text700 }) => (
+  <Icon name="heart" size={size} color={on ? T.heartLine : color} fill={on ? T.accent500 : 'none'}/>
+);
+
+Object.assign(window, { T, Icon, HeartIcon });
