@@ -47,7 +47,7 @@ function AddFieldLabel({ children, required }) {
   return (
     <div style={{ fontSize: 12, fontWeight: 800, color: T.text500, marginBottom: 7, display: 'flex', alignItems: 'center', gap: 4 }}>
       {children}
-      {required && <span style={{ color: T.accent500 }}>*</span>}
+      {required && <span style={{ color: T.dangerText }}>*</span>}
     </div>
   );
 }
@@ -79,7 +79,7 @@ function AddFieldInput({ icon, value, onChange, placeholder, caption, testId, in
         />
       </div>
       {notice
-        ? <div role="status" data-testid={noticeTestId} style={{ fontSize: 11, color: T.danger, marginTop: 6, lineHeight: '16px' }}>{notice}</div>
+        ? <div role="status" data-testid={noticeTestId} style={{ fontSize: 11, color: T.dangerText, marginTop: 6, lineHeight: '16px' }}>{notice}</div>
         : caption && <div style={{ fontSize: 11, color: T.text500, marginTop: 6, lineHeight: '16px' }}>{caption}</div>}
     </div>
   );
@@ -209,7 +209,7 @@ function roomScheduleError(schedule, overnight, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const start = parseDayValue(schedule.startDate);
   if (!start) return '여행 시작 날짜를 다시 골라 주세요. 연‧월‧일이 모두 채워져야 해요.';
-  if (start < today) return '지난 날짜로는 모집을 열 수 없어요. 오늘 이후로 골라 주세요.';
+  if (schedule.startDate < tripDates.earliestStart()) return '여행 시작 날짜는 3일 뒤부터 선택할 수 있어요.';
   if (overnight) {
     const end = parseDayValue(schedule.endDate);
     if (!end) return '여행 종료 날짜를 다시 골라 주세요. 연‧월‧일이 모두 채워져야 해요.';
@@ -229,8 +229,7 @@ function roomScheduleError(schedule, overnight, now = new Date()) {
   const deadline = parseDayValue(schedule.recruitmentDeadlineDate);
   if (!deadline) return '모집 마감일을 다시 골라 주세요. 연‧월‧일이 모두 채워져야 해요.';
   if (deadline < today) return '모집 마감일이 지난 날짜예요. 오늘 이후로 골라 주세요.';
-  const limit = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 3);
-  if (deadline > limit) return '모집 마감일은 여행 시작 3일 전까지만 정할 수 있어요.';
+  if (schedule.recruitmentDeadlineDate > tripDates.latestDeadline(schedule.startDate)) return TRIP_DATE_TEXT.deadlineError;
   return '';
 }
 
@@ -281,18 +280,16 @@ function ScreenCreateSchedule() {
     setPicked((current) => ({ ...current, [key]: value }));
     window.MoyeoApi?.updateRoomDraft?.({ [key]: value });
   };
+  const setStartDate = (value) => {
+    if (!value) return;
+    const next = tripDates.followStart(value, schedule);
+    setPicked((current) => ({ ...current, ...next }));
+    window.MoyeoApi?.updateRoomDraft?.(next);
+  };
   const chooseType = (next) => {
     setType(next);
     window.MoyeoApi?.updateRoomDraft?.({ tripType: next === 'day' ? 'DAY_TRIP' : 'OVERNIGHT' });
   };
-  // 서버 규칙: 모집 마감일은 **출발 3일 전까지**다(화면 안내와 같은 값을 입력에도 건다).
-  const deadlineLimit = React.useMemo(() => {
-    if (!schedule?.startDate) return undefined;
-    const start = new Date(`${schedule.startDate}T00:00:00`);
-    if (Number.isNaN(start.getTime())) return undefined;
-    start.setDate(start.getDate() - 3);
-    return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
-  }, [schedule]);
   const dateText = (value) => window.MoyeoApi.formatDate(value);
   // 당일치기 요약의 「10시간」은 고른 시각으로 계산한다 — 값을 바꿔도 숫자가 그대로면 거짓말이 된다.
   const dayTripHours = React.useMemo(() => {
@@ -333,8 +330,13 @@ function ScreenCreateSchedule() {
   // 잘못된 일정은 **여기서 멈춘다** — 3/5 로 넘어간 뒤 5/5 에서 서버 오류로 만나면
   // 어느 칸이 문제인지 알 수 없다.
   const scheduleError = roomScheduleError(schedule, !day);
+  // 집합 장소도 필수다. 비워 둔 채 5/5 까지 갔다가 되돌아오지 않게 여기서 멈춘다 (QA A-47).
+  const [meetMissing, setMeetMissing] = React.useState(false);
+  const meetErrorRef = React.useRef(null);
+  React.useEffect(() => { if (meetMissing) meetErrorRef.current?.scrollIntoView?.({ block: 'center' }); }, [meetMissing]);
   const goNext = () => {
     if (scheduleError) return;
+    if (liveMode && !meetPoint) { setMeetMissing(true); return; }
     window.MoyeoApi?.updateRoomDraft({
       tripType: day ? 'DAY_TRIP' : 'OVERNIGHT',
       ...(schedule || {}),
@@ -353,7 +355,7 @@ function ScreenCreateSchedule() {
 
         <div style={{ position: 'absolute', top: 148, left: 0, right: 0, bottom: 96, overflow: 'auto', padding: '0 20px 20px' }}>
           <div style={{ fontSize: 15, fontWeight: 900 }}>일정 정하기</div>
-          <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>당일치기인지 먼저 골라주세요. 입력하는 항목이 달라져요.</div>
+          <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>당일치기인지 먼저 골라 주세요. 입력하는 항목이 달라져요.</div>
 
           <div style={{ marginTop: 14 }}>
             <AddSegmented
@@ -378,7 +380,8 @@ function ScreenCreateSchedule() {
                 <AddFieldBox
                   icon="calendar"
                   value={schedule ? dateText(schedule.startDate) : '2026. 05. 25 (토)'}
-                  pick={schedule ? { type: 'date', value: schedule.startDate, onChange: setField('startDate'), label: '여행 날짜', testId: 'create-schedule-start-date' } : null}
+                  caption={TRIP_DATE_TEXT.start}
+                  pick={schedule ? { type: 'date', value: schedule.startDate, min: tripDates.earliestStart(), onChange: setStartDate, label: '여행 날짜', testId: 'create-schedule-start-date' } : null}
                 />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -413,21 +416,23 @@ function ScreenCreateSchedule() {
             <div style={{ marginTop: 18, display: 'grid', gap: 16 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
-                  <AddFieldLabel required>시작 날짜</AddFieldLabel>
+                  <AddFieldLabel required>여행 시작 날짜</AddFieldLabel>
                   <AddFieldBox
                     icon="calendar"
                     value={schedule ? dateText(schedule.startDate) : '05.25 (토)'}
                     chevron={false}
-                    pick={schedule ? { type: 'date', value: schedule.startDate, onChange: setField('startDate'), label: '시작 날짜', testId: 'create-schedule-start-date' } : null}
+                    caption={TRIP_DATE_TEXT.start}
+                    pick={schedule ? { type: 'date', value: schedule.startDate, min: tripDates.earliestStart(), onChange: setStartDate, label: '여행 시작 날짜', testId: 'create-schedule-start-date' } : null}
                   />
                 </div>
                 <div>
-                  <AddFieldLabel required>종료 날짜</AddFieldLabel>
+                  <AddFieldLabel required>여행 종료 날짜</AddFieldLabel>
                   <AddFieldBox
                     icon="calendar"
                     value={schedule ? dateText(schedule.endDate) : '05.26 (일)'}
                     chevron={false}
-                    pick={schedule ? { type: 'date', value: schedule.endDate, min: schedule.startDate, onChange: setField('endDate'), label: '종료 날짜', testId: 'create-schedule-end-date' } : null}
+                    caption={TRIP_DATE_TEXT.end}
+                    pick={schedule ? { type: 'date', value: schedule.endDate, min: shiftDay(schedule.startDate, 1), onChange: setField('endDate'), label: '여행 종료 날짜', testId: 'create-schedule-end-date' } : null}
                   />
                 </div>
               </div>
@@ -449,14 +454,14 @@ function ScreenCreateSchedule() {
             <AddFieldBox
               icon="clock"
               value={schedule ? `${dateText(schedule.recruitmentDeadlineDate)} 23:59` : '2026. 05. 22 (목) 23:59'}
-              caption="출발 3일 전까지만 선택할 수 있어요. 마감일에 최소 인원을 못 채우면 자동으로 소멸돼요."
-              pick={schedule ? { type: 'date', value: schedule.recruitmentDeadlineDate, max: deadlineLimit, onChange: setField('recruitmentDeadlineDate'), label: '모집 마감일', testId: 'create-schedule-deadline' } : null}
+              caption="여행 시작 3일 전까지 선택할 수 있어요. 마감일에 최소 인원을 못 채우면 자동으로 소멸돼요."
+              pick={schedule ? { type: 'date', value: schedule.recruitmentDeadlineDate, min: tripDates.today(), max: tripDates.latestDeadline(schedule.startDate), onChange: setField('recruitmentDeadlineDate'), label: '모집 마감일', testId: 'create-schedule-deadline' } : null}
             />
           </div>
 
           {/* 무엇이 잘못됐는지 칸 바로 아래에서 말해 준다 — 「다음」은 이 글이 사라져야 눌린다 */}
           {scheduleError && (
-            <div role="alert" data-testid="create-schedule-error" style={{ marginTop: 14, fontSize: 11.5, fontWeight: 800, color: T.danger, lineHeight: '17px' }}>{scheduleError}</div>
+            <div role="alert" data-testid="create-schedule-error" style={{ marginTop: 14, fontSize: 11.5, fontWeight: 800, color: T.dangerText, lineHeight: '17px' }}>{scheduleError}</div>
           )}
 
           <div style={{ marginTop: 20 }}>
@@ -465,7 +470,7 @@ function ScreenCreateSchedule() {
               type="button"
               onClick={() => nav.go('create-meet')}
               style={{
-                width: '100%', borderRadius: 12, border: `1px solid ${T.line200}`, background: RF.card,
+                width: '100%', borderRadius: 12, border: `1px solid ${meetMissing ? T.danger : T.line200}`, background: RF.card,
                 padding: 13, display: 'flex', gap: 11, alignItems: 'center', cursor: 'pointer',
                 fontFamily: T.fontStack, textAlign: 'left',
               }}>
@@ -480,6 +485,7 @@ function ScreenCreateSchedule() {
               </div>
               <Icon name="arrow" size={15} color={T.text400}/>
             </button>
+            {meetMissing && <div ref={meetErrorRef} role="alert" data-testid="create-schedule-meet-error" style={{ marginTop: 6, fontSize: 11.5, fontWeight: 800, color: T.dangerText, lineHeight: '17px' }}>집합 장소를 정해 주세요.</div>}
           </div>
 
           <div style={{ marginTop: 18 }}>
@@ -519,7 +525,7 @@ function ScreenCreatePeople() {
         <AddStepDots active={2}/>
         <div style={{ position: 'absolute', top: 148, left: 0, right: 0, bottom: 96, overflow: 'auto', padding: '0 20px 20px' }}>
           <div style={{ fontSize: 15, fontWeight: 900 }}>인원 정하기</div>
-          <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>최소 출발 인원과 최대 모집 인원을 정해주세요.</div>
+          <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>최소 출발 인원과 최대 모집 인원을 정해 주세요.</div>
           <div style={{ marginTop: 16, display: 'grid', gap: 12 }}>
             <Counter label="최소 출발 인원" value={minimum} canDecrease={minimum > 2} canIncrease={minimum < capacity} decrease={() => setMinimum((v) => v - 1)} increase={() => setMinimum((v) => v + 1)}/>
             <Counter label="최대 모집 인원" value={capacity} canDecrease={capacity > Math.max(3, minimum)} canIncrease={capacity < 12} decrease={() => setCapacity((v) => v - 1)} increase={() => setCapacity((v) => v + 1)}/>
@@ -543,20 +549,31 @@ function ScreenCreateMeetPoint() {
   const savedDraft = window.MoyeoApi?.roomDraft?.() || {};
   const [detail, setDetail] = React.useState(() => savedDraft.meetingDetails || '');
   // 지도의 첫 중심은 경북 중앙이다 — 특정 장소(기획의 청송 터미널)를 미리 고른 것처럼 두지 않는다.
+  // 기존 방을 고치는 진입이면 초안이 아니라 방의 좌표를 쓴다.
+  const liveMode = window.MoyeoApi?.live();
+  const editRoomId = liveMode ? window.MoyeoApi.meetingEditRoomId() : null;
+  const hasDraftPoint = !editRoomId
+    && Number.isFinite(Number(savedDraft.meetingLatitude)) && Number.isFinite(Number(savedDraft.meetingLongitude));
   const [point, setPoint] = React.useState(() => (
-    Number.isFinite(Number(savedDraft.meetingLatitude)) && Number.isFinite(Number(savedDraft.meetingLongitude))
+    hasDraftPoint
       ? { lat: Number(savedDraft.meetingLatitude), lng: Number(savedDraft.meetingLongitude) }
       : { lat: 36.4, lng: 128.9 }
   ));
+  // 첫 중심은 카메라 자리일 뿐이다. 검색으로 고르거나 핀을 옮기기 전에는(또는 이미 정한 좌표가
+  // 없으면) 저장하지 못하게 막는다 — 막지 않으면 경북 중앙이 집합 장소로 저장된다.
+  const [placeChosen, setPlaceChosen] = React.useState(hasDraftPoint);
   // 좌표는 실지도의 드래그 핀과 **장소 검색 결과**가 바꾼다.
   const initialPoint = React.useRef(point);
   // 지도 카메라를 옮길 때만 바뀌는 값이다 — 핀을 끌 때마다 바꾸면 드래그가 튄다.
   const [mapCenter, setMapCenter] = React.useState(initialPoint.current);
+  // 지도를 쓸 수 없으면 지도 자리가 접힌다 — 그때 위에 얹은 검색칸과 안내가 서로 겹치지 않게 한다.
+  const [mapLive, setMapLive] = React.useState(false);
+  const mapUsable = Boolean(window.MoyeoKakaoMap?.isAvailable?.());
   // 17-3 · 호스트가 기존 방의 집합 정보를 고치는 진입이면 PUT chat-rooms/{id}/meeting-info 로 저장한다.
   // 여행 확정 전까지만 허용된다(40913). 모집 만들기(2/5) 진입이면 아래 draft 경로가 그대로 남는다.
-  const liveMode = window.MoyeoApi?.live();
-  const editRoomId = liveMode ? window.MoyeoApi.meetingEditRoomId() : null;
   const [editRoom, setEditRoom] = React.useState(null);
+  const [editStatus, setEditStatus] = React.useState(editRoomId ? 'loading' : 'ready');
+  const [editReloadKey, setEditReloadKey] = React.useState(0);
   const [saving, setSaving] = React.useState(false);
   // 집합 시간은 **호스트가 고르는 값**이다. 예전에는 「07:50」 글자만 그려 두고 입력 자리가 없어
   // 화면에서는 바꿀 수 없는 채로 폼 기본값이 그대로 저장됐다(CREATE-037).
@@ -571,26 +588,32 @@ function ScreenCreateMeetPoint() {
   React.useEffect(() => {
     if (!editRoomId) return undefined;
     let active = true;
+    setEditStatus('loading');
     window.MoyeoApi.roomDetail(editRoomId)
       .then((result) => {
-        if (!active || result?.roomId == null) return;
+        if (!active) return;
+        if (result?.roomId == null) { setEditStatus('error'); return; }
         setEditRoom(result);
+        setEditStatus('ready');
         if (result.meetingDetails) setDetail(result.meetingDetails);
         // 방에 저장된 집합 일시를 그대로 읽어 온다 — 읽지 않으면 07:50 으로 덮어쓸 위험이 있다(W-134).
         const [datePart, timePart] = String(result.meetingDateTime || '').split('T');
         if (datePart) setEditMeetingDate(datePart);
         const savedTime = window.MoyeoApi.formatTime(timePart);
         if (savedTime) setMeetingTime(savedTime);
-        if (result.meetingLatitude != null && result.meetingLongitude != null) {
+        // 0,0 은 좌표가 없다는 뜻이다 (18-5 집합 정보 수정과 같은 기준).
+        if (result.meetingLatitude != null && result.meetingLongitude != null
+          && !(Number(result.meetingLatitude) === 0 && Number(result.meetingLongitude) === 0)) {
           const next = { lat: Number(result.meetingLatitude), lng: Number(result.meetingLongitude) };
           initialPoint.current = next;
           setPoint(next);
           setMapCenter(next);
+          setPlaceChosen(true);
         }
       })
-      .catch(() => { /* 실패 시 기획 목데이터 좌표가 그대로 남는다 */ });
+      .catch(() => { if (active) setEditStatus('error'); });
     return () => { active = false; };
-  }, [editRoomId]);
+  }, [editRoomId, editReloadKey]);
   // 안내는 **이 방·이 초안의 실제 여행 시작 시각**으로 적는다 — 08:00 은 폼 기본값일 뿐이다.
   // 1박 이상 여행에는 「여행 시작 시간」 자체가 없다 — 없는 시각을 기준으로 말하지 않는다.
   const draftOvernight = meetDraft.tripType
@@ -612,7 +635,7 @@ function ScreenCreateMeetPoint() {
     if (!placeKeyword) { setPlaceResults([]); setPlaceStatus('idle'); return undefined; }
     let active = true;
     setPlaceStatus('loading');
-    window.MoyeoTourism.list({ keyword: placeKeyword, size: 10 })
+    window.MoyeoTourism.list({ keyword: placeKeyword, size: 10, includeTransport: true })
       .then((result) => {
         if (!active) return;
         // 좌표가 없는 콘텐츠는 핀을 옮길 수 없어 고를 수 없다.
@@ -632,6 +655,7 @@ function ScreenCreateMeetPoint() {
     const next = { lat: Number(place.latitude), lng: Number(place.longitude) };
     setPoint(next);
     setMapCenter(next);
+    setPlaceChosen(true);
     setPinMovedNote('');
     // 상세 안내가 비어 있을 때만 고른 장소 이름을 넣어 준다 — 적어 둔 문구를 덮지 않는다.
     setDetail((current) => {
@@ -646,19 +670,22 @@ function ScreenCreateMeetPoint() {
   // 핀을 끌면 좌표를 옮기고, 우리가 채운 장소 이름이 더는 맞지 않으면 지운다.
   const movePin = (next) => {
     setPoint(next);
+    setPlaceChosen(true);
     const auto = autoDetailRef.current;
     if (!auto) return;
     const moved = Math.abs(auto.lat - next.lat) > 0.0005 || Math.abs(auto.lng - next.lng) > 0.0005;
     if (!moved) return;
     setDetail((current) => {
       if (current.trim() !== String(auto.title || '').trim()) return current;
-      setPinMovedNote(`핀을 옮겨서 「${auto.title}」 안내를 지웠어요. 새 위치에 맞는 안내를 적어주세요.`);
+      setPinMovedNote(`핀을 옮겨서 「${auto.title}」 안내를 지웠어요. 새 위치에 맞는 안내를 적어 주세요.`);
       autoDetailRef.current = null;
       return '';
     });
   };
   // 17-5 요약이 이어받는 집합 정보. 좌표는 지도 핀이 잡은 값을 그대로 쓴다.
+  const canConfirm = placeChosen && editStatus === 'ready';
   const confirmPoint = async () => {
+    if (!canConfirm) return;
     if (editRoom) {
       if (saving) return;
       setSaving(true);
@@ -699,10 +726,10 @@ function ScreenCreateMeetPoint() {
         <Header title="모집 만들기 (2/5)" left center onBack={nav.back}/>
         <AddStepDots active={1}/>
 
-        <div style={{ position: 'absolute', top: 148, left: 0, right: 0, bottom: 96, overflow: 'auto' }}>
+        <div style={{ position: 'absolute', top: 148, left: 0, right: 0, bottom: canConfirm ? 96 : 124, overflow: 'auto' }}>
           <div style={{ padding: '0 20px 14px' }}>
             <div style={{ fontSize: 15, fontWeight: 900 }}>집합 장소 정하기</div>
-            <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>검색하거나 지도의 핀을 움직여 정확한 위치를 알려주세요.</div>
+            <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>검색하거나 지도의 핀을 움직여 정확한 위치를 알려 주세요.</div>
           </div>
           <div style={{ position: 'relative' }}>
             <MiniMap
@@ -711,10 +738,11 @@ function ScreenCreateMeetPoint() {
               center={mapCenter}
               draggablePin
               onPinMove={movePin}
+              onLiveChange={setMapLive}
             />
             {/* 핀은 실제 카카오 지도의 드래그 마커다 — 목업 위에 얹던 가짜 핀 버튼은 지웠다(R4). */}
             <div style={{
-              position: 'absolute', left: 14, right: 14, top: 14, borderRadius: 12,
+              ...(mapUsable ? { position: 'absolute', left: 14, right: 14, top: 14 } : { margin: '0 20px' }), borderRadius: 12,
               background: T.overlayPanel, border: `1px solid ${T.line200}`, boxShadow: T.l1,
               overflow: 'hidden',
             }}>
@@ -740,7 +768,7 @@ function ScreenCreateMeetPoint() {
               {placeKeyword && (
                 <div data-testid="meeting-place-results" style={{ borderTop: `1px solid ${T.line200}`, maxHeight: 168, overflow: 'auto' }}>
                   {placeStatus === 'loading' && <div style={{ padding: '11px 13px', fontSize: 12, color: T.text500 }}>찾는 중이에요…</div>}
-                  {placeStatus === 'error' && <div role="alert" style={{ padding: '11px 13px', fontSize: 12, color: T.danger }}>장소를 불러오지 못했어요.{' '}<button type="button" data-testid="meeting-place-search-retry" onClick={() => setPlaceRetryKey((key) => key + 1)} style={{ padding: 0, border: 0, background: 'transparent', color: 'inherit', fontFamily: T.fontStack, fontSize: 12, fontWeight: 900, textDecoration: 'underline', cursor: 'pointer' }}>다시 시도</button></div>}
+                  {placeStatus === 'error' && <div role="alert" style={{ padding: '11px 13px', fontSize: 12, color: T.dangerText }}>장소를 불러오지 못했어요.{' '}<button type="button" data-testid="meeting-place-search-retry" onClick={() => setPlaceRetryKey((key) => key + 1)} style={{ padding: 0, border: 0, background: 'transparent', color: 'inherit', fontFamily: T.fontStack, fontSize: 12, fontWeight: 900, textDecoration: 'underline', cursor: 'pointer' }}>다시 시도</button></div>}
                   {placeStatus === 'done' && placeResults.length === 0 && <div style={{ padding: '11px 13px', fontSize: 12, color: T.text500 }}>검색 결과가 없어요.</div>}
                   {placeResults.map((place) => (
                     <button
@@ -759,12 +787,13 @@ function ScreenCreateMeetPoint() {
                 </div>
               )}
             </div>
-            <div style={{
+            {/* 핀이 보일 때만 핀 이야기를 한다. */}
+            {mapLive && <div style={{
               position: 'absolute', left: 14, bottom: 14,
               padding: '7px 11px', borderRadius: 999, background: T.overlayPanel,
               border: `1px solid ${T.line200}`, boxShadow: T.l1,
               fontSize: 11, fontWeight: 800, color: T.text700,
-            }}>핀을 끌어 위치를 조정하세요</div>
+            }}>핀을 끌어 위치를 조정하세요</div>}
           </div>
 
           <div style={{ padding: '18px 20px 20px', display: 'grid', gap: 16 }}>
@@ -780,7 +809,7 @@ function ScreenCreateMeetPoint() {
                   type="text"
                   value={detail}
                   onChange={(event) => setDetail(event.target.value)}
-                  placeholder="만나는 위치를 자세히 남겨주세요 (예: 터미널 정문 앞)"
+                  placeholder="자세한 위치 (예: 터미널 정문 앞)"
                   aria-label="집합 장소 상세 안내"
                   data-testid="meeting-detail-input"
                   style={{ flex: 1, border: 0, outline: 'none', background: 'transparent', fontFamily: T.fontStack, fontSize: 13.5, fontWeight: 700, color: T.text900 }}
@@ -813,15 +842,23 @@ function ScreenCreateMeetPoint() {
               )}
             </div>
 
-            <AddInfoBanner tone="warning">
-              집합 시간 30분 전에 모든 멤버에게 알림이 가고, 채팅방 상단 공지에도 자동으로 올라가요.
-            </AddInfoBanner>
+            <AddInfoBanner>집합 시간과 장소는 모집 상세에서 볼 수 있어요.</AddInfoBanner>
           </div>
         </div>
 
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}`, display: 'flex', gap: 8 }}>
-          <Btn variant="ghost" onClick={cancelEdit}>이전</Btn>
-          <div style={{ flex: 1 }}><Btn variant="primary" full disabled={saving} testId="meeting-confirm" onClick={confirmPoint}>이 위치로 지정</Btn></div>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
+          {/* 왜 못 누르는지 버튼 바로 위에 적는다 (iOS 와 같은 자리). 지도가 없으면 핀 이야기를 하지 않는다. */}
+          {!canConfirm && (
+            <div role={editStatus === 'error' ? 'alert' : 'status'} data-testid="meeting-confirm-reason" style={{ marginBottom: 10, fontSize: 12, lineHeight: '18px', color: T.text500 }}>
+              {editStatus === 'loading' && '불러오는 중이에요…'}
+              {editStatus === 'error' && <>집합 장소를 불러오지 못했어요.{' '}<button type="button" data-testid="meeting-edit-retry" onClick={() => setEditReloadKey((key) => key + 1)} style={{ padding: 0, border: 0, background: 'transparent', color: 'inherit', fontFamily: T.fontStack, fontSize: 12, fontWeight: 900, textDecoration: 'underline', cursor: 'pointer' }}>다시 시도</button></>}
+              {editStatus === 'ready' && (mapLive ? '장소를 검색하거나 핀을 옮겨 집합 장소를 정해 주세요.' : '장소를 검색해 집합 장소를 정해 주세요.')}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Btn variant="ghost" onClick={cancelEdit}>이전</Btn>
+            <div style={{ flex: 1 }}><Btn variant="primary" full disabled={saving || !canConfirm} testId="meeting-confirm" onClick={confirmPoint}>이 위치로 지정</Btn></div>
+          </div>
         </div>
       </div>
     </Phone>
@@ -1241,7 +1278,7 @@ function ScreenCustomCourse() {
           )}
           <div style={{ marginTop: 16 }}>
             <AddInfoBanner>
-              직접 만든 코스는 <b>여행이 확정되기 전까지</b> 호스트가 언제든 고칠 수 있어요. 수정하면 채팅방 멤버 모두에게 알림이 가요.
+              직접 만든 코스는 <b>여행이 확정되기 전까지</b> 호스트가 언제든 고칠 수 있어요. 수정하면 채팅방 멤버에게 알림이 가요.
             </AddInfoBanner>
           </div>
         </div>
@@ -1429,7 +1466,7 @@ function ScreenNoticeHistory() {
             <div style={{ fontSize: 11, color: T.text500, fontVariantNumeric: 'tabular-nums' }}>공지 {serverPinned.length + serverPast.length}개 · 고정 {serverPinned.length}</div>
           </div>
           <div style={{ position: 'absolute', top: 110, left: 0, right: 0, bottom: isHost ? 96 : 0, overflow: 'auto', padding: '16px 20px 24px' }}>
-            {noticeError && <div role="alert" style={{ marginBottom: 12, fontSize: 12, color: T.danger }}>{noticeError}</div>}
+            {noticeError && <div role="alert" style={{ marginBottom: 12, fontSize: 12, color: T.dangerText }}>{noticeError}</div>}
             {serverPinned.length === 0 && serverPast.length === 0 && (
               <div style={{ padding: '48px 0', textAlign: 'center', fontSize: 13, color: T.text500 }}>아직 등록된 공지가 없어요.</div>
             )}
@@ -1441,8 +1478,8 @@ function ScreenNoticeHistory() {
             <div style={{ marginTop: 10, display: 'grid', gap: 10 }}>
               {serverPast.map((row) => <ServerCard key={row.notice.noticeId} notice={row.notice} demoted={row.demoted} dim/>)}
             </div>
-            <div style={{ fontSize: 11, color: T.text400, lineHeight: '17px', marginTop: 16 }}>
-              공지는 호스트만 올릴 수 있고, 상단 고정은 하나만 둘 수 있어요. 새로 고정하면 먼저 고정된 공지가 풀려요. 고정을 해제해도 이력에는 그대로 남아요. 예전에 여러 건이 고정된 방은 가장 최근 하나만 고정으로 보여줘요.
+            <div style={{ fontSize: 11, color: T.text500, lineHeight: '17px', marginTop: 16 }}>
+              공지는 호스트만 올릴 수 있고, 상단 고정은 하나만 둘 수 있어요. 새로 고정하면 먼저 고정된 공지가 풀려요. 고정을 해제해도 이력에는 그대로 남아요. 예전에 여러 건이 고정된 방은 가장 최근 하나만 고정으로 보여 줘요.
             </div>
           </div>
           {isHost && (
@@ -1606,7 +1643,8 @@ function ScreenCreateSummary({ source }) {
       window.MoyeoApi.selectRoom(roomId);
       // 만들기 5단계는 여기서 끝난다 — 스택에 남겨 두면 뒤로 갔을 때 **비워진 초안으로**
       // 5/5 리뷰가 다시 열리고, 또 뒤로 가면 빈 4/5 가 나온다(CREATE-071).
-      nav.go('detail', { exitFlow: 'create-' });
+      // 직접 만든 코스면 1/5 와 2/5 사이에 「코스 직접 만들기」가 끼어 있다 — 함께 걷어야 한다 (QA A-65).
+      nav.go('detail', { exitFlow: ['create-', 'custom-course'], exitVia: ['place-search', 'place-detail'] });
     } catch (failure) {
       setError(window.userFacingError(failure, '모집을 열지 못했어요.'));
       setSubmitting(false);
@@ -1651,14 +1689,14 @@ function ScreenCreateSummary({ source }) {
               </div>
             ) : (
               <AddInfoBanner>
-                호스트가 직접 만든 코스예요. <b>여행이 확정되기 전까지</b> 방문지·시간·순서를 자유롭게 고칠 수 있고, 수정하면 멤버 모두에게 알림이 가요.
+                호스트가 직접 만든 코스예요. <b>여행이 확정되기 전까지</b> 방문지·시간·순서를 자유롭게 고칠 수 있고, 수정하면 멤버에게 알림이 가요.
               </AddInfoBanner>
             )}
           </div>
 
           {/* 대표 사진 — 서버 필수 파트다. 18-6 모집 내용 수정과 같은 배치로 그린다. */}
           <div style={{ fontSize: 12.5, fontWeight: 900, margin: '18px 0 8px' }}>
-            대표 사진 <span style={{ color: T.danger }}>*</span>
+            대표 사진 <span style={{ color: T.dangerText }}>*</span>
           </div>
           <input
             ref={thumbnailInputRef}
@@ -1685,7 +1723,7 @@ function ScreenCreateSummary({ source }) {
               <Btn onClick={() => thumbnailInputRef.current?.click()} testId="create-room-thumbnail-pick">
                 {thumbnailFile ? '사진 바꾸기' : '사진 고르기'}
               </Btn>
-              <div style={{ fontSize: 11, color: T.text400, marginTop: 6, lineHeight: '16px' }}>
+              <div style={{ fontSize: 11, color: T.text500, marginTop: 6, lineHeight: '16px' }}>
                 {thumbnailFile ? '목록에 이 사진이 보여요' : '모집 목록과 상세에 이 사진이 보여요'}
               </div>
             </div>
@@ -2030,7 +2068,7 @@ function ScreenCourseEdit({ mode = 'custom' }) {
         // **「방문지를 새로 넣는 건 여기서 못 해요」는 이제 거짓이다** — 그 뒤 「Day N 방문지 추가」가
         // 생겼고 2026-09-14 실서버로 추가·저장이 되는 것을 확인했다(방 407). 안내가 화면보다
         // 뒤처져 있어서, 바로 아래 있는 버튼을 두고 못 한다고 말하고 있었다.
-        body: '직접 만든 코스예요. 방문지를 더하거나 지우고, 순서와 방문 시각도 바꿀 수 있어요. 저장하면 멤버 모두에게 알림이 가요.',
+        body: '직접 만든 코스예요. 방문지를 더하거나 지우고, 순서와 방문 시각도 바꿀 수 있어요. 저장하면 채팅방에 안내가 올라가고 멤버에게 알림이 가요.',
       }
       // **잠금 조건은 그대로 `status !== 'RECRUITING'` 이다** — 확정된 방도 취소된 방도 경로를 못 고친다.
       // 갈라지는 건 문구뿐이다. 예전에는 취소된 방에도 「여행이 확정돼 잠겼어요」라고 말해
@@ -2045,7 +2083,7 @@ function ScreenCourseEdit({ mode = 'custom' }) {
           : {
             icon: 'clock', bg: T.warningBg, bd: T.warningBg, fg: T.warningText,
             title: '여행이 확정돼 경로가 잠겼어요',
-            body: '모집이 끝나 인원이 확정됐어요. 지금부터는 경로를 바꿀 수 없어요. 변경이 필요하면 채팅방 공지로 알려주세요.',
+            body: '모집이 끝나 인원이 확정됐어요. 지금부터는 경로를 바꿀 수 없어요. 변경이 필요하면 채팅방 공지로 알려 주세요.',
           })
         : serverCourse?.type === 'CUSTOM'
           ? {
@@ -2062,7 +2100,7 @@ function ScreenCourseEdit({ mode = 'custom' }) {
     custom: {
       icon: 'sparkle', bg: T.primary50, bd: T.primary100, fg: T.primary700,
       title: '마감 전까지 경로를 바꿀 수 있어요',
-      body: '마감 전이라 방문지·시간·순서를 자유롭게 고칠 수 있어요. 저장하면 채팅방에 변경 내역이 공지로 남아요.',
+      body: '마감 전이라 방문지·시간·순서를 자유롭게 고칠 수 있어요. 저장하면 채팅방에 안내가 올라가고 멤버에게 알림이 가요.',
     },
     linked: {
       icon: 'lock', bg: T.bgSubtle, bd: RF.softLine, fg: T.text700,
@@ -2072,7 +2110,7 @@ function ScreenCourseEdit({ mode = 'custom' }) {
     locked: {
       icon: 'clock', bg: T.warningBg, bd: T.warningBg, fg: T.warningText,
       title: '여행이 확정돼 경로가 잠겼어요',
-      body: '마감일이 지나 인원이 확정됐어요. 지금부터는 경로를 바꿀 수 없어요. 변경이 필요하면 채팅방 공지로 알려주세요.',
+      body: '마감일이 지나 인원이 확정됐어요. 지금부터는 경로를 바꿀 수 없어요. 변경이 필요하면 채팅방 공지로 알려 주세요.',
     },
   }[mode];
 
@@ -2269,7 +2307,7 @@ function ScreenCourseEdit({ mode = 'custom' }) {
 
           {/* 저장 전에 서버 규칙(일차마다 2곳 이상 · 마지막 일차까지 빠짐없이)에 걸린 까닭을 그대로 적는다 */}
           {canEdit && serverMode && saveError && (
-            <div data-testid="course-route-save-error" style={{ marginTop: 10, fontSize: 11.5, fontWeight: 800, color: T.danger, lineHeight: '17px' }}>{saveError}</div>
+            <div data-testid="course-route-save-error" style={{ marginTop: 10, fontSize: 11.5, fontWeight: 800, color: T.dangerText, lineHeight: '17px' }}>{saveError}</div>
           )}
           {canEdit && serverMode && outOfOrderDays.length > 0 && (
             <div data-testid="course-route-order-notice" style={{ marginTop: 12 }}>
