@@ -59,6 +59,11 @@
       font-family: inherit;
     }
 
+    /* Safari 는 글자색을 정하지 않은 버튼 글자를 파랗게 그린다 (QA A-45). */
+    button {
+      color: inherit;
+    }
+
     /* 아이폰 Safari 는 글자가 16px 보다 작은 입력칸을 누르면 화면을 확대하고 되돌리지 않는다.
        확대된 채로는 아래 탭과 버튼이 주소창 뒤로 밀려난다 (QA A-39·A-40). 아이폰에서만 크기를 맞춘다.
        입력칸마다 글자 크기를 인라인으로 적어 두어 !important 가 필요하다.
@@ -92,51 +97,51 @@
 <body>
   <div id="root"></div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
   <script src="assets/vendor/lucide.js"></script>
   <script src="src/runtime-config.js"></script>
   <script src="src/runtime-config.local.js?v=20260806" onerror="this.remove()"></script>
   <!-- 라이브 캡처 세션(gitignore · 없으면 조용히 무시). ?liveData=1 일 때만 auth-api 가 이 토큰을 쓴다. -->
   <script src="src/capture-session.local.js" onerror="this.remove()"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-messaging-compat.js"></script>
-  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous"></script>
-  <script src="src/observability.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-app-compat.js" integrity="sha384-Ufq88lVebSanA6Y271YEbcklp6Nb9pT26KQ/eBdyjEjvge1iB15DbPg9GhDXSPKV" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth-compat.js" integrity="sha384-WCMvq+IYULWMFMeYO/fKLTgpCgLaOUxgQc1dFPdo6uk9tv7Cq3ZKwFEvTteutP1M" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.16.0/firebase-messaging-compat.js" integrity="sha384-08oAXFgVl5PWPSCdHs/8+cUx7iUwBPVT//OlDnv4Upil8Xsdp0kytFIDMmtZEv+y" crossorigin="anonymous"></script>
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" integrity="sha384-OL+ylM/iuPLtW5U3XcvLSGhE8JzReKDank5InqlHGWPhb4140/yrBw0bg0y7+C9J" crossorigin="anonymous"></script>
+  <script src="src/observability.js?v=20261230a"></script>
   <!-- 카카오 지도 SDK 는 이 로더가 화면에서 필요할 때만 주입한다 (정적 <script> 금지 — 초기 로딩·캡처 영향 최소화) -->
   <script src="src/kakao-map.js?v=20260902"></script>
 
   <!-- 클라이언트 전용 상태(최근 검색어 · 테마 3상태 · 앱 버전). tokens.jsx 가 첫 페인트 전에 테마를 적용하므로 먼저 둔다. -->
   <script src="src/client-prefs.js?v=20261225a"></script>
-  <script type="text/babel" src="src/tokens.jsx?v=20261225e"></script>
-  <script type="text/babel" src="src/shared.jsx?v=20261225c"></script>
-  <script type="text/babel" src="src/cached-image.jsx?v=20260920"></script>
+  <script type="text/babel" src="src/tokens.jsx?v=20261230a"></script>
+  <script type="text/babel" src="src/shared.jsx?v=20261230e"></script>
+  <script type="text/babel" src="src/cached-image.jsx?v=20261230a"></script>
   <!-- 탭 전환 상태 보관소. 화면보다 오래 사는 곳이라 화면 모듈보다 먼저 둔다. -->
-  <script src="src/tab-cache.js?v=20260919b"></script>
-  <script src="src/push-notifications.js?v=20261225a"></script>
-  <script type="text/babel" src="src/auth-api.jsx?v=20261224a"></script>
-  <script src="src/tourism-api.js?v=20260917j"></script>
-  <script src="src/moyeo-api.js?v=20261225o"></script>
+  <script src="src/tab-cache.js?v=20261230e"></script>
+  <script src="src/push-notifications.js?v=20261227b"></script>
+  <script type="text/babel" src="src/auth-api.jsx?v=20261230g"></script>
+  <script src="src/tourism-api.js?v=20261230b"></script>
+  <script src="src/moyeo-api.js?v=20261231a"></script>
   <!-- 채팅 실시간(STOMP over WebSocket). moyeo-api 뒤 · 화면 모듈 앞에 둔다 (결정 ⑤) -->
-  <script src="src/stomp-client.js?v=20260918a"></script>
+  <script src="src/stomp-client.js?v=20261230b"></script>
   <script src="src/oss-licenses.js?v=20260918a"></script>
-  <script type="text/babel" src="src/screens-onboarding.jsx?v=20261224a"></script>
-  <script type="text/babel" src="src/screens-extra.jsx?v=20261225n"></script>
-  <script type="text/babel" src="src/screens-extra2.jsx?v=20261225h"></script>
-  <script type="text/babel" src="src/screens-refined.jsx?v=20261225x"></script>
-  <script type="text/babel" src="src/screens-additions.jsx?v=20261225k"></script>
-  <script type="text/babel" src="src/screens-additions2.jsx?v=20261225f"></script>
-  <script type="text/babel" src="src/screens-additions3.jsx?v=20261225b"></script>
-  <script type="text/babel" src="src/screens-additions4.jsx?v=20260919b"></script>
+  <script type="text/babel" src="src/screens-onboarding.jsx?v=20261227a"></script>
+  <script type="text/babel" src="src/screens-extra.jsx?v=20261230f"></script>
+  <script type="text/babel" src="src/screens-extra2.jsx?v=20261230c"></script>
+  <script type="text/babel" src="src/screens-refined.jsx?v=20261230g"></script>
+  <script type="text/babel" src="src/screens-additions.jsx?v=20261230a"></script>
+  <script type="text/babel" src="src/screens-additions2.jsx?v=20261230a"></script>
+  <script type="text/babel" src="src/screens-additions3.jsx?v=20261230e"></script>
+  <script type="text/babel" src="src/screens-additions4.jsx?v=20261230c"></script>
   <script type="text/babel" src="src/screens-additions5.jsx?v=20260917a"></script>
   <!-- 20-2a~20-2f 첨부 작성 6종 · 12-1 검색 결과. 앞 모듈의 Phone/Header/Btn/MiniMap 을 그대로 쓴다. -->
-  <script type="text/babel" src="src/screens-attach.jsx?v=20260921d"></script>
+  <script type="text/babel" src="src/screens-attach.jsx?v=20261230f"></script>
   <!-- ATTACH-COMPOSER-CANON §6 신설 화면 12종. screens-attach 뒤에 온다 -->
-  <script type="text/babel" src="src/screens-gaps.jsx?v=20261225b"></script>
-  <script type="text/babel" src="src/screens-edit-delete.jsx?v=20260920a"></script>
-  <script type="text/babel" src="src/prototype.jsx?v=20261225a"></script>
-  <script type="text/babel" src="src/mobile-app.jsx?v=20260918a"></script>
+  <script type="text/babel" src="src/screens-gaps.jsx?v=20261227b"></script>
+  <script type="text/babel" src="src/screens-edit-delete.jsx?v=20261231a"></script>
+  <script type="text/babel" src="src/prototype.jsx?v=20261231a"></script>
+  <script type="text/babel" src="src/mobile-app.jsx?v=20261230a"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const MOYEO_IMAGE_CACHE_NAME = 'moyeo-images-v1';
+const MOYEO_IMAGE_CACHE_NAME = 'moyeo-images-v2';
 const MOYEO_IMAGE_MAX_ATTEMPTS = 3;
 const moyeoImageMemoryCache = new Map();
 const moyeoImagePreloadCache = new Map();
@@ -52,14 +52,22 @@ function preloadMoyeoImages(...sources) {
   });
 }
 
-function moyeoImageFileName(source) {
+// 주소 전체로 만든다. 파일 이름만 쓰면 이름이 같은 다른 사진이 서로 덮어쓴다 (보안 검수 K-43).
+function moyeoImageKey(source) {
   try {
-    const url = new URL(source, window.location.href);
-    return decodeURIComponent(url.pathname.split('/').filter(Boolean).at(-1) || 'image');
+    return new URL(source, window.location.href).href;
   } catch (_) {
-    return String(source || 'image').split('/').at(-1).split('?')[0] || 'image';
+    return String(source || 'image');
   }
 }
+
+// 로그인이 끝나면 앞사람이 본 사진을 지운다 (보안 검수 K-30).
+function clearMoyeoImages() {
+  moyeoImageMemoryCache.clear();
+  if ('caches' in window) window.caches.delete(MOYEO_IMAGE_CACHE_NAME).catch(() => {});
+}
+// 파일 이름으로 저장하던 예전 보관함.
+if ('caches' in window) window.caches.delete('moyeo-images-v1').catch(() => {});
 
 /** Cache Storage 에 이미 있으면 blob URL 을 준다. 네트워크를 타지 않는다. */
 async function matchCachedMoyeoImage(source) {
@@ -90,8 +98,7 @@ function isCrossOriginImage(source) {
 }
 
 function moyeoImageCacheRequest(source) {
-  const fileName = moyeoImageFileName(source);
-  return new Request(new URL(`/__moyeo_image_cache__/${encodeURIComponent(fileName)}`, window.location.origin));
+  return new Request(new URL(`/__moyeo_image_cache__/${encodeURIComponent(moyeoImageKey(source))}`, window.location.origin));
 }
 
 async function fetchMoyeoImage(source, maxAttempts = MOYEO_IMAGE_MAX_ATTEMPTS) {
@@ -100,7 +107,7 @@ async function fetchMoyeoImage(source, maxAttempts = MOYEO_IMAGE_MAX_ATTEMPTS) {
   if (moyeoImageCorsBlocked && isCrossOriginImage(source)) {
     throw new MoyeoImageCorsError(source);
   }
-  const cacheKey = moyeoImageFileName(source);
+  const cacheKey = moyeoImageKey(source);
   if (moyeoImageMemoryCache.has(cacheKey)) return moyeoImageMemoryCache.get(cacheKey);
 
   const pending = (async () => {
@@ -217,8 +224,8 @@ function CachedImage({ src, alt = '', fallback = null, fallbackShape = null, onL
 Object.assign(window, {
   CachedImage,
   MoyeoImageCache: {
+    clear: clearMoyeoImages,
     fetch: fetchMoyeoImage,
-    fileName: moyeoImageFileName,
     maxAttempts: MOYEO_IMAGE_MAX_ATTEMPTS,
     placeholderSources: MOYEO_PLACEHOLDER_SOURCES,
     preload: preloadMoyeoImages,
