@@ -41,14 +41,14 @@ function confirmedRows(room) {
 }
 
 // 참여자 아바타 스택. 서버는 프로필 이미지만 주므로(캐릭터 종류가 없다) 4명까지 얼굴을 겹치고 나머지는 +N 이다.
-function ParticipantStack({ participants = [], size = 30 }) {
+function ParticipantStack({ participants = [], nicknames = {}, size = 30 }) {
   const shown = participants.slice(0, 4);
   const more = participants.length - shown.length;
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
       {shown.map((participant, index) => (
         <div key={participant.userId ?? index} style={{ marginLeft: index ? -8 : 0, border: '2px solid #fff', borderRadius: 999, overflow: 'hidden', display: 'flex' }}>
-          <ProfileAvatar src={participant.profileImageUrl} size={size}/>
+          <ProfileAvatar src={participant.profileImageUrl} nickname={nicknames[participant.userId]} size={size}/>
         </div>
       ))}
       {more > 0 && (
@@ -72,6 +72,7 @@ function ScreenTripConfirmed() {
   const liveMode = window.MoyeoApi?.live();
   const roomId = liveMode ? window.MoyeoApi.selectedRoomId() : null;
   const [room, setRoom] = React.useState(null);
+  const roomNicknames = useRoomNicknames(room);
   // 여행 날 진행 위젯(20-5)은 **여행이 시작된 방에서만** 열린다 — 서버가 `roadmap.active` 로 알려준다.
   // 예전에는 날짜와 상관없이 늘 20-5 로 보내서, 마감 D-41 인 방에서도 「여행 중」 화면이 열렸다
   // (안드 AND-120 과 같은 결함). 진행 중이 아니면 보통 채팅방(20)으로 보낸다.
@@ -172,7 +173,7 @@ function ScreenTripConfirmed() {
             ))}
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
               {room
-                ? <ParticipantStack participants={room.participants} size={30}/>
+                ? <ParticipantStack participants={room.participants} nicknames={roomNicknames} size={30}/>
                 : <MemberStack size={30} members={['bear','deer','rabbit','turtle']} more={1}/>}
             </div>
           </div>
@@ -187,8 +188,8 @@ function ScreenTripConfirmed() {
             <Icon name="share" size={17} color={T.text500}/>
           </div>
 
-          <div style={{ fontSize: 11, color: T.text400, marginTop: 14, lineHeight: '17px' }}>
-            확정 이후에는 경로가 잠겨요. 변경이 필요하면 채팅방 공지로 알려주세요.
+          <div style={{ fontSize: 11, color: T.text500, marginTop: 14, lineHeight: '17px' }}>
+            확정 이후에는 경로가 잠겨요. 변경이 필요하면 채팅방 공지로 알려 주세요.
           </div>
         </div>
 
@@ -209,23 +210,33 @@ function ScreenTripDay() {
   const roomId = liveMode ? window.MoyeoApi.selectedRoomId() : null;
   const [roadmap, setRoadmap] = React.useState(null);
   const [roadmapRoom, setRoadmapRoom] = React.useState(null);
+  const [roadmapState, setRoadmapState] = React.useState('loading');
+  const [roadmapRetryKey, setRoadmapRetryKey] = React.useState(0);
   React.useEffect(() => {
     if (!liveMode || !roomId) return undefined;
     let active = true;
-    window.MoyeoApi.roomRoadmap(roomId)
-      .then((result) => { if (active && result?.active && (result.places || []).length) setRoadmap(result); })
-      .catch(() => { /* 403(미참여) 이면 빈 상태로 남는다 */ });
-    window.MoyeoApi.roomDetail(roomId)
-      .then((result) => { if (active && result?.roomId != null) setRoadmapRoom(result); })
-      .catch(() => {});
+    // 돌아와 다시 읽는 동안에는 보고 있던 화면을 그대로 둔다.
+    setRoadmapState((current) => (current === 'idle' ? current : 'loading'));
+    // 집합 시각은 방 상세에 있다. 함께 받아야 숫자가 떴다가 바뀌지 않는다. 상세만 실패하면 로드맵대로 그린다.
+    Promise.all([
+      window.MoyeoApi.roomRoadmap(roomId),
+      window.MoyeoApi.roomDetail(roomId).catch(() => null),
+    ])
+      .then(([result, detail]) => {
+        if (!active) return;
+        if (detail?.roomId != null) setRoadmapRoom(detail);
+        if (result?.active && (result.places || []).length) setRoadmap(result);
+        else { setRoadmap(null); setRoadmapState('idle'); }
+      })
+      // 403(미참여)은 다시 시도해도 같다 — 빈 상태로 두고, 그 밖의 실패만 실패라고 말한다.
+      .catch((error) => { if (active) setRoadmapState(error?.status === 403 ? 'empty' : 'failed'); });
     return () => { active = false; };
-  }, [liveMode, roomId]);
+  }, [liveMode, roomId, roadmapRetryKey]);
+  window.useRefreshOnReturn(() => setRoadmapRetryKey((key) => key + 1));
   // 진행 상황은 서버 로드맵에서만 온다 — 예시 방문지·대화를 대신 그리지 않는다.
   const stops = roadmap ? roadmap.places.map((place) => place.title) : [];
-  // 서버는 방문지별 progress(COMPLETED/CURRENT/UPCOMING)를 준다 — 완료 개수가 곧 진행 단계다.
-  const current = roadmap
-    ? Math.max(1, roadmap.places.filter((place) => place.progress === 'COMPLETED').length + (roadmap.places.some((place) => place.progress === 'CURRENT') ? 1 : 0))
-    : 0;
+  // 숫자와 다음 일정은 채팅방 띠와 같은 함수가 정한다 (QA A-60 · A-61).
+  const progress = roadmap ? window.MoyeoApi.tripDayProgress(roadmap, roadmapRoom) : null;
 
   if (!roadmap) {
     return (
@@ -233,8 +244,13 @@ function ScreenTripDay() {
         <div style={{ height: '100%', background: RF.bg, paddingTop: 46, position: 'relative' }}>
           <Header title="" left center onBack={nav.back}/>
           <div role="status" style={{ padding: '48px 20px', textAlign: 'center', color: T.text500, fontSize: 13, lineHeight: '21px' }}>
-            {liveMode ? '참여 중인 모임이 없어요.' : '로그인하면 모집 중인 모임을 볼 수 있어요.'}
+            {!liveMode
+              ? '로그인하면 모집 중인 모임을 볼 수 있어요.'
+              : (roomId && { loading: '불러오는 중이에요…', failed: '불러오지 못했어요.', idle: roadmapRoom && window.MoyeoApi.roomTripEnded(roadmapRoom) ? '여행이 끝났어요.' : '지금은 여행 중이 아니에요.' }[roadmapState]) || '참여 중인 모임이 없어요.'}
           </div>
+          {liveMode && roomId && roadmapState === 'failed' && (
+            <div style={{ textAlign: 'center' }}><Btn variant="secondary" onClick={() => setRoadmapRetryKey((key) => key + 1)}>다시 시도</Btn></div>
+          )}
         </div>
       </Phone>
     );
@@ -259,37 +275,42 @@ function ScreenTripDay() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Icon name="pin" size={15} color={T.primary700}/>
             <div style={{ flex: 1, fontSize: 12.5, fontWeight: 900, color: T.primary700 }}>
-              현재 방문지 {current}/{stops.length} · {stops[current - 1] || ''}
+              {progress.headline}
             </div>
             <span style={{ fontSize: 11, fontWeight: 800, color: T.primary600 }}>코스 전체 →</span>
           </div>
           {/* 방문지 진행 스텝 */}
           <div style={{ display: 'flex', alignItems: 'center', marginTop: 10 }}>
-            {stops.map((s, i) => (
+            {stops.map((s, i) => {
+              // 체크는 다녀온 곳에만 붙인다. 지금 있는 곳은 번호를 두고 테두리로 짚는다.
+              const done = progress.steps[i] === 'COMPLETED';
+              const here = progress.steps[i] === 'CURRENT';
+              return (
               <React.Fragment key={s}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                <div aria-current={here ? 'step' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                   <div style={{
                     width: 20, height: 20, borderRadius: 999,
-                    background: i < current ? T.primary500 : 'transparent',
-                    border: `1.5px solid ${i < current ? T.primary500 : T.primary200}`,
+                    background: done ? T.primary500 : 'transparent',
+                    border: here ? `2.5px solid ${T.primary700}` : `1.5px solid ${done ? T.primary500 : T.primary200}`, boxSizing: 'border-box',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    {i < current
+                    {done
                       ? <Icon name="check" size={11} color="#fff" strokeWidth={3}/>
                       : <span style={{ fontSize: 9, fontWeight: 900, color: T.primary600 }}>{i + 1}</span>}
                   </div>
-                  <span style={{ fontSize: 9.5, fontWeight: 700, color: i < current ? T.primary700 : T.text500, whiteSpace: 'nowrap' }}>{s}</span>
+                  <span style={{ fontSize: 9.5, fontWeight: here ? 900 : 700, color: done || here ? T.primary700 : T.text500, whiteSpace: 'nowrap', maxWidth: 84, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s}</span>
                 </div>
                 {i < stops.length - 1 && (
-                  <div style={{ flex: 1, height: 2, background: i < current - 1 ? T.primary500 : T.primary200, margin: '0 4px', marginBottom: 14 }}/>
+                  <div style={{ flex: 1, height: 2, background: progress.steps[i + 1] !== 'UPCOMING' ? T.primary500 : T.primary200, margin: '0 4px', marginBottom: 14 }}/>
                 )}
               </React.Fragment>
-            ))}
+              );
+            })}
           </div>
-          {roadmap.nextPlace && (
+          {progress.nextText && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, fontSize: 11.5, color: T.primary700 }}>
               <Icon name="clock" size={13} color={T.primary600}/>
-              다음 일정 · <b>{window.MoyeoApi.formatClock(roadmap.nextPlace.scheduledAt)} {roadmap.nextPlace.title}</b>
+              다음 일정 · <b>{progress.nextText}</b>
             </div>
           )}
         </div>
@@ -297,7 +318,7 @@ function ScreenTripDay() {
         {/* 여행 날 대화는 채팅방(20)이 그린다 — 예시 대화·장소 카드는 두지 않는다. */}
         <div style={{ height: 'calc(100% - 274px)', overflow: 'auto', padding: '16px 18px 86px', background: T.chatCanvas }}>
           <div style={{ width: 'fit-content', margin: '0 auto', background: T.systemMsg, color: T.primary700, borderRadius: 8, padding: '8px 14px', fontSize: 12, fontWeight: 800 }}>
-            오늘 여행이 시작됐어요 🎒
+            오늘은 여행 날이에요 🎒
           </div>
         </div>
       </div>
@@ -378,7 +399,7 @@ function ScreenNotifDetail() {
     // (`NotificationService.kt` `doNotDisturbDays.isEmpty()` 검사). 그대로 보내면 400 이고,
     // 예전에는 그 400 이 조용히 삼켜져 켜진 것처럼 보였다 — 보내기 전에 무엇이 모자란지 말한다.
     if (merged.dnd && (serverDays.length === 0 || !merged.times.start || !merged.times.end || merged.times.start === merged.times.end)) {
-      setSaveError('방해금지를 켜려면 요일과 서로 다른 시작·종료 시각을 먼저 골라주세요.');
+      setSaveError('방해금지를 켜려면 요일과 서로 다른 시작·종료 시각을 먼저 골라 주세요.');
       return;
     }
     setSaveError('');
@@ -444,7 +465,7 @@ function ScreenNotifDetail() {
 
           <div style={{ padding: '0 20px', display: 'grid', gap: 8 }}>
             {[
-              { id: 'all', title: '모든 메시지', desc: '모임의 모든 대화를 알려드려요' },
+              { id: 'all', title: '모든 메시지', desc: '모임의 모든 대화를 알려 드려요' },
               { id: 'mention', title: '멘션·답글만', desc: '나를 부르거나 내 메시지에 답할 때만' },
               { id: 'off', title: '받지 않기', desc: '앱을 열었을 때만 확인해요' },
             ].map((o) => {
@@ -530,12 +551,9 @@ function ScreenNotifDetail() {
                     })}
                   </div>
                 </div>
-                <div style={{ marginTop: 12, fontSize: 11, color: T.text500, lineHeight: '17px' }}>
-                  집합 30분 전 알림처럼 <b>여행 당일 안내는 방해금지 시간에도</b> 전달돼요.
-                </div>
               </>
             )}
-            {saveError && <div role="alert" data-testid="notif-dnd-error" style={{ marginTop: 12, fontSize: 11.5, color: T.danger, lineHeight: '17px' }}>{saveError}</div>}
+            {saveError && <div role="alert" data-testid="notif-dnd-error" style={{ marginTop: 12, fontSize: 11.5, color: T.dangerText, lineHeight: '17px' }}>{saveError}</div>}
           </div>
 
           {/* 모임별 알림은 여기서 다루지 않는다 — 각 채팅방 설정에서 그 방의 알림을 켜고 끈다 */}
@@ -614,7 +632,7 @@ function ScreenAccountDelete() {
                 <Icon name="users" size={16} color={T.warningText}/>
                 <span style={{ fontSize: 13, fontWeight: 900, color: T.warningText }}>참여 중인 여행이 {joinedTrips.length}개 있어요</span>
               </div>
-              <div style={{ fontSize: 11.5, lineHeight: '17px', color: T.warningText }}>탈퇴하면 동행자들에게 갑자기 빈자리가 생겨요. 나가기 처리를 먼저 해주세요.</div>
+              <div style={{ fontSize: 11.5, lineHeight: '17px', color: T.warningText }}>탈퇴하면 동행자들에게 갑자기 빈자리가 생겨요. 나가기 처리를 먼저 해 주세요.</div>
               {joinedTrips.map((trip) => (
                 <button
                   key={trip.roomId}
@@ -632,11 +650,11 @@ function ScreenAccountDelete() {
             </div>
           )}
 
-          <div style={{ fontSize: 13, fontWeight: 900, marginTop: 22 }}>떠나는 이유를 알려주세요</div>
+          <div style={{ fontSize: 13, fontWeight: 900, marginTop: 22 }}>떠나는 이유를 알려 주세요</div>
           <div style={{ fontSize: 11.5, color: T.text500, marginTop: 5 }}>서비스를 고치는 데만 쓰여요. (필수)</div>
           <div role="radiogroup" aria-label="탈퇴 사유" style={{ marginTop: 12, display: 'grid', gap: 6 }}>
             {reasonsFailed && (
-              <div role="alert" data-testid="account-delete-reasons-error" style={{ fontSize: 12, color: T.danger, lineHeight: '18px' }}>
+              <div role="alert" data-testid="account-delete-reasons-error" style={{ fontSize: 12, color: T.dangerText, lineHeight: '18px' }}>
                 탈퇴 사유를 불러오지 못했어요.{' '}
                 <button type="button" onClick={() => setReasonsKey((key) => key + 1)} style={{ padding: 0, border: 0, background: 'transparent', color: T.primary600, fontFamily: T.fontStack, fontSize: 'inherit', fontWeight: 900, textDecoration: 'underline', cursor: 'pointer' }}>다시 시도</button>
               </div>
@@ -678,10 +696,10 @@ function ScreenAccountDelete() {
                   data-testid="account-delete-reason-detail"
                   value={reasonDetail}
                   onChange={(event) => setReasonDetail(event.target.value.slice(0, 200))}
-                  placeholder="어떤 점이 불편했는지 알려주시면 고치는 데 쓸게요. (선택)"
+                  placeholder="어떤 점이 불편했는지 알려 주시면 고치는 데 쓸게요. (선택)"
                   style={{ width: '100%', minHeight: 66, resize: 'vertical', boxSizing: 'border-box', borderRadius: 11, border: `1px solid ${RF.softLine}`, background: RF.card, padding: 11, fontSize: 13, lineHeight: '20px', color: T.text900, fontFamily: T.fontStack }}
                 />
-                <div style={{ textAlign: 'right', fontSize: 11, color: T.text400, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{reasonDetail.length} / 200</div>
+                <div style={{ textAlign: 'right', fontSize: 11, color: T.text500, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{reasonDetail.length} / 200</div>
               </div>
             )}
           </div>
@@ -750,7 +768,7 @@ function ScreenAccountDelete() {
                 도감 친구와 여행 기록이 모두 사라져요. 30일이 지나면 되돌릴 수 없어요.
               </div>
               {withdrawError && (
-                <div role="alert" data-testid="account-delete-error" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, fontSize: 12, lineHeight: '18px', color: T.danger }}>{withdrawError}</div>
+                <div role="alert" data-testid="account-delete-error" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, fontSize: 12, lineHeight: '18px', color: T.dangerText }}>{withdrawError}</div>
               )}
               <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
                 <Btn variant="ghost" onClick={() => setConfirm(false)}>취소</Btn>
@@ -790,7 +808,7 @@ function ScreenSystemNotice({ mode = 'maintenance', endsAt = null, code = null, 
     error: {
       icon: 'refresh', tone: T.dangerText, bg: T.dangerBg,
       title: '무언가 살짝\n잘못됐어요',
-      body: '잠시 후 다시 시도해주세요. 계속 이러면 문의해주세요.',
+      body: '잠시 후 다시 시도해 주세요. 계속 이러면 문의해 주세요.',
       list: [],
       primary: '새로고침',
       secondary: '돌아가기',
@@ -825,7 +843,7 @@ function ScreenSystemNotice({ mode = 'maintenance', endsAt = null, code = null, 
           {spec.secondary && (
             <div style={{ marginTop: 8 }}><Btn variant="ghost" full onClick={nav.back}>{spec.secondary}</Btn></div>
           )}
-          {spec.caption && <div style={{ textAlign: 'center', fontSize: 11, color: T.text400, marginTop: 12, fontVariantNumeric: 'tabular-nums' }}>{spec.caption}</div>}
+          {spec.caption && <div style={{ textAlign: 'center', fontSize: 11, color: T.text500, marginTop: 12, fontVariantNumeric: 'tabular-nums' }}>{spec.caption}</div>}
         </div>
       </div>
     </Phone>
@@ -853,7 +871,7 @@ function FeedCommentRow({ item, reply = false, onReply, onReport, onBlock, onEdi
           {onOpenAuthor
             ? <button type="button" data-testid={`feed-comment-author-${item.commentId}`} aria-label={`${item.author?.nickname || '작성자'} 프로필 보기`} onClick={onOpenAuthor} style={{ border: 0, background: 'transparent', padding: 0, fontSize: 12.5, fontWeight: 800, color: T.text900, fontFamily: T.fontStack, cursor: 'pointer' }}>{item.author?.nickname}</button>
             : <span style={{ fontSize: 12.5, fontWeight: 800 }}>{item.author?.nickname}</span>}
-          <span style={{ fontSize: 10.5, color: T.text400 }}>{window.MoyeoApi.formatRelative(item.createdAt)}</span>
+          <span style={{ fontSize: 10.5, color: T.text500 }}>{window.MoyeoApi.formatRelative(item.createdAt)}</span>
         </div>
         <div style={{ fontSize: 13, lineHeight: '20px', marginTop: 5 }}>{item.content}</div>
         {/* 기획 23-1 의 댓글 행 동작. 예전에는 웹에만 이 줄이 아예 없어 답글도 신고도 낼 수 없었다.
@@ -1038,7 +1056,7 @@ function ScreenFeedComments() {
               <div role="status" data-testid="feed-comment-action-result" style={{ padding: '10px 0', fontSize: 12, color: T.primary600 }}>{actionMessage}</div>
             )}
             {serverComments.length === 0 && (
-              <div style={{ padding: '56px 0', textAlign: 'center', color: T.text500, fontSize: 13 }}>아직 댓글이 없어요. 첫 댓글을 남겨보세요!</div>
+              <div style={{ padding: '56px 0', textAlign: 'center', color: T.text500, fontSize: 13 }}>아직 댓글이 없어요. 첫 댓글을 남겨 보세요!</div>
             )}
             {serverComments.map((item) => (
               <div key={item.commentId} style={{ borderBottom: `1px solid ${RF.softLine}` }}>
@@ -1076,9 +1094,9 @@ function ScreenFeedComments() {
                 <button type="button" data-testid="feed-comment-reply-cancel" onClick={() => setReplyTarget(null)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', color: T.primary600, fontWeight: 800, fontFamily: T.fontStack, fontSize: 12 }}>취소</button>
               </div>
             )}
-            {commentError && <div role="alert" data-testid="feed-comments-error" style={{ padding: '8px 14px 0', fontSize: 11.5, color: T.danger }}>{commentError}</div>}
+            {commentError && <div role="alert" data-testid="feed-comments-error" style={{ padding: '8px 14px 0', fontSize: 11.5, color: T.dangerText }}>{commentError}</div>}
             <div style={{ padding: '10px 14px 24px', display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Composer value={comment} onChange={setComment} onSend={sendServerComment} placeholder={replyTarget ? '답글을 남겨주세요' : '댓글을 남겨주세요'} height={40} buttonSize={36} iconSize={16} inputLabel="댓글 입력" limit={500} testId="feed-comments-composer"/>
+              <Composer value={comment} onChange={setComment} onSend={sendServerComment} placeholder={replyTarget ? '답글을 남겨 주세요' : '댓글을 남겨 주세요'} height={40} buttonSize={36} iconSize={16} inputLabel="댓글 입력" limit={500} testId="feed-comments-composer"/>
             </div>
           </div>
           {/* 댓글 신고는 **실제로 접수된다** — POST /feeds/{feedId}/comments/{commentId}/reports (204).
