@@ -23,7 +23,7 @@ function AttachFrame({ title, hint, cta, disabled, busy, error, notice, onBack, 
           {children}
         </div>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-          {error && <div role="alert" data-testid={testId ? `${testId}-error` : undefined} style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{error}</div>}
+          {error && <div role="alert" data-testid={testId ? `${testId}-error` : undefined} style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{error}</div>}
           {!error && notice && <div role="status" style={{ fontSize: 11.5, color: T.text500, marginBottom: 7 }}>{notice}</div>}
           <Btn variant="primary" full disabled={disabled || busy} onClick={onSubmit} networkAction testId={testId ? `${testId}-submit` : undefined}>
             {busy ? '보내는 중...' : cta}
@@ -51,7 +51,7 @@ function AttachSignedOut({ title, onBack }) {
 function AttachFieldLabel({ children, required }) {
   return (
     <div style={{ fontSize: 12.5, fontWeight: 900, margin: '18px 0 8px' }}>
-      {children}{required && <span style={{ color: T.danger }}> *</span>}
+      {children}{required && <span style={{ color: T.dangerText }}> *</span>}
     </div>
   );
 }
@@ -152,6 +152,8 @@ function ScreenAttachPhoto() {
       nav.go('chat');
     } catch (sendError) {
       setError(window.userFacingError(sendError, '사진을 보내지 못했어요.'));
+      // 서버가 받지 않는 사진은 다시 보내도 같다. 깨진 미리보기를 남기지 않고 새로 고르게 한다.
+      if (window.MOYEO_REJECTED_IMAGE_CODES.includes(String(sendError?.code ?? ''))) setFile(null);
       setBusy(false);
     }
   };
@@ -191,7 +193,7 @@ function ScreenAttachPhoto() {
         }}>
           <Icon name="camera" size={26} color={T.primary600}/>
           <div style={{ fontSize: 13, fontWeight: 800, color: T.text900 }}>사진 고르기</div>
-          <div style={{ fontSize: 11, color: T.text500 }}>기기에 저장된 사진에서 1장을 골라주세요.</div>
+          <div style={{ fontSize: 11, color: T.text500 }}>기기에 저장된 사진에서 1장을 골라 주세요.</div>
         </button>
       )}
       {previewUrl && (
@@ -205,13 +207,13 @@ function ScreenAttachPhoto() {
         value={caption}
         maxLength={200}
         onChange={(event) => setCaption(event.target.value)}
-        placeholder="사진 설명을 적어주세요"
+        placeholder="사진 설명을 적어 주세요"
         style={ATTACH_INPUT_STYLE}
       />
 
       <AttachNoteBox lines={[
         '보낸 사진은 채팅방 사이드 메뉴의 공유 항목에 모여요.',
-        '20MB 를 넘으면 보내기 전에 알려드려요.',
+        '20MB 를 넘으면 보내기 전에 알려 드려요.',
       ]}/>
     </AttachFrame>
   );
@@ -239,7 +241,7 @@ function ScreenAttachPlace() {
     if (!ready) return undefined;
     let active = true;
     setStatus('loading');
-    window.MoyeoTourism.list({ keyword, size: 30 })
+    window.MoyeoTourism.list({ keyword, size: 30, includeTransport: true })
       .then((result) => {
         if (!active) return;
         setItems(result.items || []);
@@ -294,7 +296,7 @@ function ScreenAttachPlace() {
           data-testid="attach-place-keyword"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="장소 이름이나 지역을 검색해보세요"
+          placeholder="장소 이름이나 지역을 검색해 보세요"
           aria-label="장소 검색어"
           style={{ flex: 1, minWidth: 0, height: 40, border: 0, outline: 'none', background: 'transparent', fontSize: 13, color: T.text900, fontFamily: T.fontStack, padding: 0 }}
         />
@@ -404,7 +406,7 @@ function ScreenAttachMap() {
         && (freshLat !== lat || freshLng !== lng || (fresh?.meetingDetails || '') !== (room?.meetingDetails || ''));
       if (moved) {
         setRoom(fresh);
-        setError('집합 장소가 방금 바뀌었어요. 바뀐 위치를 확인하고 다시 보내주세요.');
+        setError('집합 장소가 방금 바뀌었어요. 바뀐 위치를 확인하고 다시 보내 주세요.');
         setBusy(false);
         return;
       }
@@ -529,16 +531,16 @@ function ScreenAttachPoll() {
       onBack={nav.back}
       onSubmit={send}
     >
-      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>무엇을 물어볼까요<span style={{ color: T.danger }}> *</span></div>
+      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>무엇을 물어볼까요<span style={{ color: T.dangerText }}> *</span></div>
       <input
         type="text"
         data-testid="attach-poll-question"
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
-        placeholder="투표 질문을 적어주세요"
+        placeholder="투표 질문을 적어 주세요"
         style={ATTACH_INPUT_STYLE}
       />
-      <div data-testid="attach-poll-question-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: questionOver ? T.danger : T.text400, fontVariantNumeric: 'tabular-nums' }}>{question.trim().length}/{ATTACH_POLL_QUESTION_MAX}</div>
+      <div data-testid="attach-poll-question-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: questionOver ? T.dangerText : T.text500, fontVariantNumeric: 'tabular-nums' }}>{question.trim().length}/{ATTACH_POLL_QUESTION_MAX}</div>
 
       <AttachFieldLabel required>선택 항목</AttachFieldLabel>
       <div style={{ display: 'grid', gap: 8 }}>
@@ -670,7 +672,7 @@ function ScreenAttachSettlement() {
   const changeTotal = (event) => {
     const typed = event.target.value;
     const digits = typed.replace(/[^0-9]/g, '');
-    if (digits.length !== typed.length) setTotalNotice('숫자만 넣을 수 있어요. 쉼표·소수점 없이 원 단위로 적어주세요.');
+    if (digits.length !== typed.length) setTotalNotice('숫자만 넣을 수 있어요. 쉼표·소수점 없이 원 단위로 적어 주세요.');
     else if (digits.length > SETTLEMENT_TOTAL_MAX_DIGITS) setTotalNotice(`총 금액은 ${SETTLEMENT_TOTAL_MAX_DIGITS}자리까지 넣을 수 있어요.`);
     else setTotalNotice('');
     setTotal(digits.slice(0, SETTLEMENT_TOTAL_MAX_DIGITS));
@@ -700,7 +702,7 @@ function ScreenAttachSettlement() {
       onBack={nav.back}
       onSubmit={send}
     >
-      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>무엇을 정산하나요<span style={{ color: T.danger }}> *</span></div>
+      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>무엇을 정산하나요<span style={{ color: T.dangerText }}> *</span></div>
       <input
         type="text"
         data-testid="attach-settlement-title"
@@ -713,7 +715,7 @@ function ScreenAttachSettlement() {
 
       <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>총 금액<span style={{ color: T.danger }}> *</span></div>
+          <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>총 금액<span style={{ color: T.dangerText }}> *</span></div>
           <div style={{ height: 44, borderRadius: 12, border: `1px solid ${T.line200}`, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 4 }}>
             <input
               type="text"
@@ -727,10 +729,10 @@ function ScreenAttachSettlement() {
             />
             <span style={{ color: T.text500, fontSize: 13 }}>원</span>
           </div>
-          {totalNotice && <div role="status" data-testid="attach-settlement-total-notice" style={{ marginTop: 6, fontSize: 11, lineHeight: '16px', color: T.danger }}>{totalNotice}</div>}
+          {totalNotice && <div role="status" data-testid="attach-settlement-total-notice" style={{ marginTop: 6, fontSize: 11, lineHeight: '16px', color: T.dangerText }}>{totalNotice}</div>}
         </div>
         <div style={{ width: 116 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>나눌 인원<span style={{ color: T.danger }}> *</span></div>
+          <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>나눌 인원<span style={{ color: T.dangerText }}> *</span></div>
           <div style={{ height: 44, borderRadius: 12, border: `1px solid ${T.line200}`, padding: '0 10px', display: 'flex', alignItems: 'center' }}>
             <button type="button" aria-label="인원 줄이기" data-testid="attach-settlement-people-minus" onClick={() => setPeople((current) => Math.max(2, (current || 2) - 1))} style={{ border: 0, background: 'transparent', padding: 2, cursor: 'pointer', display: 'flex' }}>
               <Icon name="minus" size={14} color={T.text500}/>
@@ -777,7 +779,7 @@ function ScreenAttachSettlement() {
       <AttachNoteBox lines={[
         ATTACH_SETTLEMENT_DISCLAIMER,
         window.SETTLEMENT_REPORT_GUIDE,
-        '계좌번호는 아무나 볼 수 있으니 꼭 필요할 때만 남겨주세요.',
+        '계좌번호는 아무나 볼 수 있으니 꼭 필요할 때만 남겨 주세요.',
       ]}/>
     </AttachFrame>
   );
@@ -827,7 +829,7 @@ function ScreenAttachNotice() {
       if (pinned) {
         const results = await Promise.all(pinnedNotices.map((notice) => window.MoyeoApi.updateRoomNotice(roomId, notice.noticeId, { pinned: false }).then(() => true).catch(() => false)));
         if (results.some((ok) => !ok)) {
-          setError('새 공지는 올렸지만 기존 고정 공지를 푸는 데 실패했어요. 공지 목록에서 직접 풀어주세요.');
+          setError('새 공지는 올렸지만 기존 고정 공지를 푸는 데 실패했어요. 공지 목록에서 직접 풀어 주세요.');
           setBusy(false);
           return;
         }
@@ -852,15 +854,15 @@ function ScreenAttachNotice() {
       onSubmit={send}
     >
       {/* 제목 입력 칸을 두지 않는다 (정본 §2) */}
-      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>공지 내용<span style={{ color: T.danger }}> *</span></div>
+      <div style={{ fontSize: 12.5, fontWeight: 900, marginBottom: 8 }}>공지 내용<span style={{ color: T.dangerText }}> *</span></div>
       <textarea
         data-testid="attach-notice-body"
         value={body}
         onChange={(event) => setBody(event.target.value)}
-        placeholder="멤버에게 알릴 내용을 적어주세요"
+        placeholder="멤버에게 알릴 내용을 적어 주세요"
         style={{ ...ATTACH_INPUT_STYLE, minHeight: 148, height: 148, padding: 12, lineHeight: '20px', resize: 'none' }}
       />
-      <div data-testid="attach-notice-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: noticeOver ? T.danger : T.text400, fontVariantNumeric: 'tabular-nums' }}>{body.length}/{ATTACH_NOTICE_MAX}{noticeOver ? ` · ${body.length - ATTACH_NOTICE_MAX}자 넘었어요` : ''}</div>
+      <div data-testid="attach-notice-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: noticeOver ? T.dangerText : T.text500, fontVariantNumeric: 'tabular-nums' }}>{body.length}/{ATTACH_NOTICE_MAX}{noticeOver ? ` · ${body.length - ATTACH_NOTICE_MAX}자 넘었어요` : ''}</div>
 
       <div style={{ marginTop: 10, borderTop: `1px solid ${RF.softLine}` }}>
         <AttachToggleRow
@@ -933,12 +935,12 @@ function AttachCourseResultCard({ course, onClick }) {
           <div style={{ flex: 1 }}/>
           {/* 평가가 없으면 별점을 지어내지 않는다 (R8) */}
           {course.averageRating == null ? (
-            <span style={{ fontSize: 10.5, color: T.text400 }}>평가 없음</span>
+            <span style={{ fontSize: 10.5, color: T.text500 }}>평가 없음</span>
           ) : (
             <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 800, color: T.text700, fontVariantNumeric: 'tabular-nums' }}>
               <Icon name="star" size={12} color={T.warning}/>
               {course.averageRating}
-              <span style={{ color: T.text400, fontWeight: 600 }}>({course.ratingCount})</span>
+              <span style={{ color: T.text500, fontWeight: 600 }}>({course.ratingCount})</span>
             </span>
           )}
         </div>

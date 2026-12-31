@@ -12,6 +12,7 @@ function PlaceTypeBadge({ type, label }) {
     spot: ['관광지', 'pin'],
     food: ['식당', 'money'],
     stay: ['숙박', 'home'],
+    transport: ['역·터미널', 'transit'],
   };
   const current = types[type] || types.spot;
   // label 이 오면(서버 contentTypeName) 그 이름을 그대로 쓴다 — 유형 이름을 FE가 다시 지어내지 않는다.
@@ -150,7 +151,7 @@ function ScreenPlaceSearch() {
             </button>
             <button type="button" onClick={() => nav.go('custom-course')} aria-label={`${place.title} 코스에 담기`} style={{ alignSelf: 'center', width: 32, height: 32, padding: 0, borderRadius: 999, border: `1px solid ${T.primary500}`, background: T.primary50, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><Icon name="plus" size={16} color={T.primary600}/></button>
           </div>)}
-          <p style={{ padding: '12px 20px 24px', margin: 0, fontSize: 11, lineHeight: '17px', color: T.text400 }}>목록에는 제목·주소·썸네일·좌표만 보여요. 전화번호와 소개는 상세에서 확인할 수 있어요.</p>
+          <p style={{ padding: '12px 20px 24px', margin: 0, fontSize: 11, lineHeight: '17px', color: T.text500 }}>목록에는 제목·주소·썸네일·좌표만 보여요. 전화번호와 소개는 상세에서 확인할 수 있어요.</p>
         </div>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 24px', background: RF.card, borderTop: `1px solid ${RF.softLine}`, display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ flex: 1 }}/><Btn variant="primary" onClick={() => nav.go('custom-course')}>코스에 반영</Btn></div>
       </div>
@@ -166,13 +167,19 @@ function ScreenPlaceDetail() {
     || window.sessionStorage?.getItem('moyeo.selectedTourismContentId')
     || '';
   const [place, setPlace] = React.useState(null);
+  // null 이면 아직 이름을 기다리는 중이다.
+  const [typeName, setTypeName] = React.useState(null);
   const [source, setSource] = React.useState(selectedId ? 'loading' : 'error');
   const loadDetail = React.useCallback(async () => {
     if (!selectedId) return;
     setSource('loading');
     try {
-      setPlace(await window.MoyeoTourism.detail(selectedId));
+      // 유형 이름(레포츠·문화시설 등)은 배지 글자만 바꾼다. 늦거나 못 받아도 상세를 먼저 연다 (코드 리뷰 11).
+      const types = window.MoyeoTourism.types().catch(() => []);
+      const detail = await window.MoyeoTourism.detail(selectedId);
+      setPlace(detail);
       setSource('live');
+      setTypeName((await types).find((item) => item.contentTypeId === detail.contentTypeId)?.contentTypeName || '');
     } catch (_) {
       setPlace(null);
       setSource('error');
@@ -218,12 +225,12 @@ function ScreenPlaceDetail() {
             웹이 정본이라 그대로 두고, 스크롤 컨테이너만 이미지 위로 올렸다.
             하단 CTA 는 계속 고정이다. */}
         <div data-testid="place-detail-scroll" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 88, overflow: 'auto' }}>
-        <div style={{ position: 'relative' }}><PlaceImage src={current.images?.[0] || current.thumbnailUrl} hue={current.hue} height={232} overlay shape="landscape"/><span style={{ position: 'absolute', right: 18, bottom: 14, padding: '5px 9px', borderRadius: 999, background: 'rgba(0,0,0,.58)', color: '#fff', fontSize: 11, fontWeight: 800 }}>1 / {Math.max(1, current.images?.length || 1)}</span></div>
+        <div style={{ position: 'relative' }}><PlaceImage src={current.images?.[0] || current.thumbnailUrl} hue={current.hue} height={232} overlay shape="landscape"/>{(current.images?.length || current.thumbnailUrl) && <span style={{ position: 'absolute', right: 18, bottom: 14, padding: '5px 9px', borderRadius: 999, background: 'rgba(0,0,0,.58)', color: '#fff', fontSize: 11, fontWeight: 800 }}>1 / {Math.max(1, current.images?.length || 1)}</span>}</div>
         {/* 이미지 아래 20px 을 덮어 올라오는 카드 — 예전 top: 212 절대 배치와 같은 위치다. */}
         <div style={{ position: 'relative', marginTop: -20, minHeight: 'calc(100% - 212px)', borderRadius: '20px 20px 0 0', background: RF.bg, padding: '18px 20px 20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><h1 style={{ flex: 1, margin: 0, fontSize: 19, lineHeight: '26px' }}>{current.title}</h1><PlaceTypeBadge type={current.type}/></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><h1 style={{ flex: 1, margin: 0, fontSize: 19, lineHeight: '26px' }}>{current.title}</h1>{/* 관광지로 묶인 곳은 레포츠·문화시설일 수도 있어, 이름이 올 때까지 "관광지"라고 적지 않는다. */}{(typeName !== null || current.type !== 'spot') && <PlaceTypeBadge type={current.type} label={typeName}/>}</div>
           <div style={{ marginTop: 14, padding: 14, display: 'grid', gap: 11, borderRadius: 12, border: `1px solid ${RF.softLine}`, background: RF.card }}>
-            {infoRows.map((row) => <div key={`${row[0]}-${row[1]}`} style={{ display: 'flex', gap: 10 }}><Icon name={row[0]} size={16} color={T.text500}/><span><b style={{ display: 'block', fontSize: 12.5, wordBreak: 'break-all' }}>{row[1]}</b>{row[2] ? <span style={{ display: 'block', marginTop: 2, fontSize: 10.5, color: T.text500 }}>{row[2]}</span> : null}</span></div>)}
+            {infoRows.map((row) => <div key={`${row[0]}-${row[1]}`} style={{ display: 'flex', gap: 10 }}><Icon name={row[0]} size={16} color={T.text500}/><span><b style={{ display: 'block', fontSize: 12.5, overflowWrap: 'anywhere' }}>{row[1]}</b>{row[2] ? <span style={{ display: 'block', marginTop: 2, fontSize: 10.5, color: T.text500 }}>{row[2]}</span> : null}</span></div>)}
           </div>
           <h2 style={{ margin: '20px 0 8px', fontSize: 13 }}>소개</h2><p style={{ margin: 0, fontSize: 12.5, lineHeight: '20px', color: T.text700, whiteSpace: 'pre-line' }}>{current.description || '상세 소개가 제공되지 않았어요.'}</p>
           <div role="tablist" aria-label="장소 이미지" style={{ display: 'flex', gap: 18, marginTop: 20, borderBottom: `1px solid ${RF.softLine}` }}>{[
@@ -231,7 +238,7 @@ function ScreenPlaceDetail() {
             ...(current.type === 'food' ? [['menu', `메뉴판 ${menuImages.length}`]] : []),
           ].map(([id,label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ padding: '0 0 9px', border: 0, borderBottom: tab === id ? `2px solid ${T.primary500}` : '2px solid transparent', background: 'transparent', color: tab === id ? T.primary600 : T.text500, fontWeight: 800, fontFamily: T.fontStack, cursor: 'pointer' }}>{label}</button>)}</div>
           <div style={{ display: 'grid', gridTemplateColumns: tab === 'photo' ? 'repeat(3,1fr)' : 'repeat(2,1fr)', gap: 7, marginTop: 12 }}>{(tab === 'photo' ? photoImages : menuImages).map((item, index) => <div key={`${tab}-${item || index}`} style={{ overflow: 'hidden', borderRadius: 8, border: `1px solid ${RF.softLine}` }}><PlaceImage src={item} hue={index % 2 ? 'pebble' : current.hue} height={tab === 'photo' ? 78 : 88}/></div>)}</div>
-          {current.type === 'food' && <p style={{ margin: '14px 0 0', fontSize: 11, lineHeight: '17px', color: T.text400 }}>메뉴판 탭은 음식점 콘텐츠에서만 보여요.</p>}
+          {current.type === 'food' && <p style={{ margin: '14px 0 0', fontSize: 11, lineHeight: '17px', color: T.text500 }}>메뉴판 탭은 음식점 콘텐츠에서만 보여요.</p>}
         </div>
         </div>
         {/* 머리 줄은 **반투명 고정**이다 — 스크롤을 내려도 뒤로·공유가 남는다.
@@ -426,7 +433,7 @@ function ScreenTermsDetail({ code: codeProp = 'SERVICE', from: fromProp = 'signu
       {/* 이 화면은 법적 문서다 — 무엇에 동의하는지 확정되지 않은 채로 동의를 받지 않는다 (W-86).
           네트워크가 없을 때 빈 화면이 남지 않도록 이유와 다시 받을 수단을 함께 준다. */}
       {state === 'error' && <div role="alert" data-testid="terms-detail-offline-notice" style={{ ...noticeStyle, border: `1px solid ${T.danger}` }}>
-        약관을 불러오지 못했어요. 약관 본문은 서버에만 있어 지금은 보여드릴 수 없고, 동의도 받을 수 없어요.
+        약관을 불러오지 못했어요. 약관 본문은 서버에만 있어 지금은 보여 드릴 수 없고, 동의도 받을 수 없어요.
         <div style={{ marginTop: 6, fontSize: 11.5, color: T.text500 }}>{error}</div>
         {retryButton}
       </div>}
@@ -453,7 +460,7 @@ function ScreenTermsDetail({ code: codeProp = 'SERVICE', from: fromProp = 'signu
         지난 버전
         <Icon name="arrow" size={16} color={T.text400}/>
       </button>
-      <p style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: '18px', color: T.text500 }}>약관이 바뀌면 시행 7일 전에 공지와 푸시로 알려드려요.</p>
+      <p style={{ margin: '10px 0 0', fontSize: 11.5, lineHeight: '18px', color: T.text500 }}>약관이 바뀌면 시행 7일 전에 공지와 푸시로 알려 드려요.</p>
     </main>
     {from === 'signup' && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}`, display: 'flex', gap: 8 }}><Btn variant="ghost" onClick={nav.back}>닫기</Btn><div style={{ flex: 1 }}><Btn variant="primary" full disabled={state !== 'ready'} testId="terms-detail-agree" onClick={agreeAndBack}>{term && !term.required ? '이 항목에 동의하기' : '동의하고 돌아가기'}</Btn></div></div>}
   </div></Phone>;
@@ -531,7 +538,7 @@ function ScreenTermsHistory() {
               {isCurrent
                 ? <Icon name="arrow" size={16} color={T.text400}/>
                 // 본문이 안 열리는 판본은 눌리는 모양을 주지 않는다 — 대신 왜 못 여는지 적는다.
-                : <span style={{ fontSize: 11, color: T.text400, whiteSpace: 'nowrap' }}>본문 제공 종료</span>}
+                : <span style={{ fontSize: 11, color: T.text500, whiteSpace: 'nowrap' }}>본문 제공 종료</span>}
             </>
           );
           const rowStyle = {

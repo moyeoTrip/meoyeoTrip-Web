@@ -47,7 +47,7 @@
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         throw new TourismApiError(
-          payload?.message || payload?.errorMessage || `관광 정보를 불러오지 못했어요. (${response.status})`,
+          payload?.message || payload?.errorMessage || '관광 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
           response.status,
           payload?.code || '',
         );
@@ -67,6 +67,8 @@
     const normalized = String(value || '').toUpperCase();
     if (['FOOD', 'RESTAURANT', 'DINING', '39'].some((item) => normalized.includes(item))) return 'food';
     if (['STAY', 'ACCOMMODATION', 'LODGING', '32'].some((item) => normalized.includes(item))) return 'stay';
+    // 우리 서버가 넣은 경북 기차역·버스터미널(90). 사진과 소개가 없다.
+    if (normalized === '90') return 'transport';
     return 'spot';
   }
 
@@ -150,7 +152,7 @@
     const items = Array.isArray(data)
       ? data
       : data?.items || data?.content || data?.results || payload?.items || payload?.content || [];
-    if (!Array.isArray(items)) throw new TourismApiError('관광 목록 응답 형식을 확인할 수 없어요.', 200, 'SCHEMA_MISMATCH');
+    if (!Array.isArray(items)) throw new TourismApiError('관광 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 200, 'SCHEMA_MISMATCH');
     const total = Number(firstValue(data, ['totalElements', 'totalCount', 'total'], items.length));
     return {
       items: items.map(normalizeListItem),
@@ -164,7 +166,7 @@
   function normalizeDetail(payload) {
     const item = payload?.data ?? payload;
     if (!item || Array.isArray(item) || typeof item !== 'object') {
-      throw new TourismApiError('관광 상세 응답 형식을 확인할 수 없어요.', 200, 'SCHEMA_MISMATCH');
+      throw new TourismApiError('관광 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 200, 'SCHEMA_MISMATCH');
     }
     // 서버가 null 로 주는 값(대부분의 항목에서 telephone·telephoneName·homepage)은 '' 로 남겨
     // 화면이 그 줄 자체를 숨긴다 — 안내 문구로 채우지 않는다.
@@ -192,15 +194,16 @@
   // 2026-08-25 서버 패치로 keyword 검색이 생겼다 — 제목·기본주소·상세주소를 서버가 매칭한다.
   // 클라이언트에서 다시 거르지 않는다(이중 필터 금지). 빈 검색어는 파라미터를 아예 보내지 않아
   // 전체 조회가 된다. contentTypeId 와 함께 보낼 수 있다.
-  async function list({ keyword, contentTypeId, page, size } = {}) {
-    return normalizeList(await request(`/api/v1/tourism-contents${query({ keyword: String(keyword ?? '').trim(), contentTypeId, page, size })}`));
+  // 역·터미널은 includeTransport 를 켤 때만 함께 온다 — 만날 곳을 고르는 화면에서만 켠다.
+  async function list({ keyword, contentTypeId, page, size, includeTransport } = {}) {
+    return normalizeList(await request(`/api/v1/tourism-contents${query({ keyword: String(keyword ?? '').trim(), contentTypeId, page, size, includeTransport: includeTransport ? 'true' : '' })}`));
   }
 
   // GET /api/v1/tourism-contents/types — 17-1a 유형 필터 후보 (관광지·문화시설·축제공연행사·레포츠·숙박·쇼핑·음식점)
   async function types() {
     const payload = await request('/api/v1/tourism-contents/types');
     const items = Array.isArray(payload) ? payload : (payload?.data ?? payload?.items);
-    if (!Array.isArray(items)) throw new TourismApiError('관광 유형 응답 형식을 확인할 수 없어요.', 200, 'SCHEMA_MISMATCH');
+    if (!Array.isArray(items)) throw new TourismApiError('관광 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 200, 'SCHEMA_MISMATCH');
     return items
       .map((item) => ({
         contentTypeId: Number(firstValue(item, ['contentTypeId', 'id'], 0)),
@@ -210,7 +213,7 @@
   }
 
   async function detail(contentId) {
-    if (!contentId) throw new TourismApiError('관광 콘텐츠 ID가 필요해요.', 0, 'CONTENT_ID_REQUIRED');
+    if (!/^\d+$/.test(String(contentId ?? ''))) throw new TourismApiError('장소를 찾지 못했어요. 목록에서 다시 골라 주세요.', 0, 'CONTENT_ID_REQUIRED');
     return normalizeDetail(await request(`/api/v1/tourism-contents/${encodeURIComponent(contentId)}`));
   }
 
