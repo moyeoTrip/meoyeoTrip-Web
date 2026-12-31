@@ -148,6 +148,28 @@
     my: 'my',
   };
 
+  // 끝난 흐름의 화면을 스택 위에서부터 덜어낸다. flow 는 그 흐름에만 있는 화면 이름의 앞부분이고,
+  // via 는 흐름 사이에 끼는 화면(관광지 상세 등)이다. via 는 **아래에 flow 화면이 더 있을 때만** 함께 걷는다 —
+  // 탐색에서 보던 관광지처럼 흐름 밖에서 연 화면은 남는다. 맨 아래 화면은 늘 남긴다.
+  function leaveFlow(stack, flow, via = []) {
+    const matches = (names, name) => [].concat(names).some((prefix) => String(name).startsWith(prefix));
+    let keep = stack.length;
+    for (let i = stack.length - 1; i > 0; i -= 1) {
+      if (matches(flow, stack[i])) keep = i;
+      else if (!matches(via, stack[i])) break;
+    }
+    return stack.slice(0, keep);
+  }
+
+  // 끝낸 화면만 닫고 next 로 돌아간다. 바로 아래가 이미 next 면 하나 더 쌓지 않는다 —
+  // 쌓으면 뒤로 갔을 때 끝낸 화면이 다시 열린다 (QA A-100).
+  // 답을 기다리는 사이 사용자가 그 흐름을 떠났으면 보던 화면을 그대로 둔다.
+  function closeFlow(stack, flow, next) {
+    if (![].concat(flow).some((prefix) => String(stack[stack.length - 1]).startsWith(prefix))) return stack;
+    const rest = leaveFlow(stack, flow);
+    return rest[rest.length - 1] === next ? rest : [...rest, next];
+  }
+
   function PrototypeRoot({ initial = 'home', bootstrapAuth = false, children }) {
     const [stack, setStack] = useState([initial]);
     const [modal, setModal] = useState(null); // {kind, data}
@@ -155,6 +177,8 @@
     const [transition, setTransition] = useState(null); // 'forward' | 'back' | null
 
     const route = stack[stack.length - 1];
+    const stackRef = useRef(stack);
+    stackRef.current = stack;
 
     useEffect(() => {
       if (!bootstrapAuth) return undefined;
@@ -217,17 +241,16 @@
     // 스택 맨 위에 쌓여 있던 그 흐름의 화면들을 덜어내고 결과 화면을 얹는다 —
     // 예전에는 모집을 만든 뒤 뒤로 가면 이미 비워진 초안으로 5/5 리뷰가 다시 열렸고,
     // 또 뒤로 가면 빈 4/5 가 나와 새로고침해야 빠져나올 수 있었다(CREATE-071).
+    // opts.closeFlow: 하던 일을 끝내고 **보던 화면으로 돌아갈 때** 쓴다 (closeFlow).
     const go = useCallback((next, opts = {}) => {
       if (!next || next === route) return;
+      if (opts.closeFlow && closeFlow(stackRef.current, opts.closeFlow, next) === stackRef.current) return;
       setParams(opts.params || {});
       setTransition(opts.transition || 'forward');
       setStack((s) => {
-        let base = opts.replace ? s.slice(0, -1) : s;
-        if (opts.exitFlow) {
-          while (base.length > 1 && String(base[base.length - 1]).startsWith(opts.exitFlow)) {
-            base = base.slice(0, -1);
-          }
-        }
+        if (opts.closeFlow) return closeFlow(s, opts.closeFlow, next);
+        const base = opts.replace ? s.slice(0, -1) : s;
+        if (opts.exitFlow) return [...leaveFlow(base, opts.exitFlow, opts.exitVia), next];
         return [...base, next];
       });
       setTimeout(() => setTransition(null), 320);
@@ -250,8 +273,6 @@
     // 히스토리에 항목이 하나도 쌓이지 않았기 때문이다. 모집을 만들다가 뒤로 가면 앱에서 튕겨 나갔다.
     // 항목을 하나 쌓아 두고, 뒤로가기가 들어오면 그 항목을 다시 채운 뒤 앱 뒤로가기를 수행한다.
     // 루트 화면에서는 다시 쌓지 않는다 — 그때는 사이트를 떠나는 것이 맞다.
-    const stackRef = useRef(stack);
-    stackRef.current = stack;
     useEffect(() => {
       if (!window.history?.pushState) return undefined;
       window.history.pushState({ moyeoApp: 1 }, '');
@@ -304,7 +325,7 @@
   function ScreenStage() {
     const { route, transition } = useNav();
     const Screens = getScreens();
-    const Cur = Screens[route];
+    const Cur = Object.prototype.hasOwnProperty.call(Screens, route) ? Screens[route] : undefined;
 
     const stageStyle = {
       width: 393,

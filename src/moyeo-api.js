@@ -59,6 +59,8 @@
     const text = value.trim();
     if (!text) return value;
     // 이미 절대 URL(http/https)이거나 data:·blob: 이면 손대지 않는다.
+    // 관광공사가 준 http 주소만 https 로 바꾼다 — https 화면에서 http 사진은 막힐 수 있다.
+    if (/^http:\/\/([a-z0-9-]+\.)*visitkorea\.or\.kr\//i.test(text)) return text.replace(/^http:/i, 'https:');
     if (/^(https?:|data:|blob:)/i.test(text)) return value;
     return `${MEDIA_BASE_URL}/${text.replace(/^\/+/, '')}`;
   }
@@ -80,7 +82,16 @@
     return node;
   }
 
+  // API 경로에 끼우는 값은 모두 여기를 지난다. 번호·코드에 쓰는 글자만 통과시킨다 —
+  // `/`·`?`·`..` 같은 글자가 섞이면 브라우저가 경로를 정리하면서 **다른 API** 를 부른다 (보안 검수 K-25).
+  // 걸리면 빈 경로를 주고 `request` 가 서버에 보내지 않고 거절한다.
+  function apiPath(strings, ...values) {
+    if (!values.every((value) => /^[A-Za-z0-9_-]+$/.test(String(value)))) return '';
+    return strings.reduce((text, part, index) => text + String(values[index - 1]) + part);
+  }
+
   function request(path, options = {}) {
+    if (!path.startsWith('/api/')) return Promise.reject(new Error('주소가 올바르지 않아요. 목록에서 다시 열어 주세요.'));
     return global.MoyeoAuth.request(path, { authenticated: true, ...options }).then(normalizeMedia);
   }
 
@@ -109,6 +120,30 @@
     }
   }
 
+  // 주소의 번호는 **숫자만** 받는다. 앱에서 다른 것을 고르면 그 뒤로는 주소 값을 쓰지 않는다 —
+  // 남겨 두면 어떤 방을 눌러도 주소의 방으로 고정돼 엉뚱한 방에서 나가기·신고가 된다 (보안 검수 K-25).
+  const NUMERIC_ID = /^\d{1,18}$/;
+  const droppedQueryIds = new Set();
+  function queryId(name) {
+    const value = droppedQueryIds.has(name) ? null : queryParam(name);
+    return NUMERIC_ID.test(value || '') ? value : null;
+  }
+  function recallId(key) {
+    const value = recall(key);
+    return NUMERIC_ID.test(value || '') ? value : null;
+  }
+  function rememberId(key, name, value) {
+    droppedQueryIds.add(name);
+    try {
+      const url = new URL(global.location.href);
+      if (url.searchParams.has(name)) {
+        url.searchParams.delete(name);
+        global.history.replaceState(global.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch (_) { /* 주소를 못 고쳐도 위에서 이미 쓰지 않는다 */ }
+    remember(key, value == null ? null : String(value));
+  }
+
   // ── 응답 값 정규화 유틸 ──
   // 서버가 안 주는 값은 null 로 남긴다. 화면은 null 을 보고 표기 자체를 숨긴다(문구를 지어내지 않는다).
   function numberOrNull(value) {
@@ -120,6 +155,10 @@
     if (value === null || value === undefined) return null;
     const text = String(value).trim();
     return text || null;
+  }
+  // 그 시각의 한국 날짜 'YYYY-MM-DD'. 여행 날짜와 견줄 때 쓴다 — 기기 시간대가 달라도 같은 날로 센다.
+  function koreanDay(date) {
+    return date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   }
   // 시각 문자열 → 'HH:mm'. 문서는 'HH:mm' 인데 실제 응답은 'HH:mm:ss' 라 두 포맷을 모두 받는다.
   function clockText(value) {
@@ -164,18 +203,18 @@
     // → … 이어 붙인 순서가 limit=20 전체 목록(17건)과 한 건씩 일치한다(건너뜀·중복 없음).
     // 호출부(10 탐색)는 그래도 **이미 가진 roomId 를 건너뛰는** 방어를 남긴다 —
     // 서버가 커서를 무시하고 첫 페이지를 다시 주면 같은 카드가 중복되기 때문이다.
-    searchRooms: ({ keyword, cursor, limit } = {}) => request(`/api/v1/chat-rooms/search${query({ keyword, cursor, limit })}`)
+    searchRooms: ({ keyword, cursor, limit } = {}) => request('/api/v1/chat-rooms/search' + query({ keyword, cursor, limit }))
       .then((rooms) => (Array.isArray(rooms) ? rooms.map((room) => api.parseSearchRoom(room)) : rooms)),
     // 12 검색 · 인기 검색어. 응답은 [{ rank, keyword, searchCount }] 배열이다.
     // 서버가 모임 통합 검색 + 공개 코스 검색의 입력을 누적 집계한다(limit 은 1~20 으로 보정).
     // **상승·하락은 서버가 주지 않는다** — 화면기획의 ▲▼ 는 목데이터였다(NO-MOCK-CANON R1).
     // 토큰이 필요하다(토큰 없이 부르면 401 40100 — 직접 확인). Redis 집계가 비면 [] 라 실패가 아니다.
-    popularKeywords: (limit = 10) => request(`/api/v1/search/popular-keywords${query({ limit })}`)
+    popularKeywords: (limit = 10) => request('/api/v1/search/popular-keywords' + query({ limit }))
       .then((rows) => (Array.isArray(rows) ? rows : [])),
     // 지도 반경 조회 — 지도 핀은 이걸로 찍는다.
     // 응답 항목 모양은 검색과 같아 같은 정규화를 쓴다.
     mapRooms: ({ latitude, longitude, radiusKm }) =>
-      request(`/api/v1/chat-rooms/map${query({ latitude, longitude, radiusKm })}`)
+      request('/api/v1/chat-rooms/map' + query({ latitude, longitude, radiusKm }))
         .then((rooms) => (Array.isArray(rooms) ? rooms.map((room) => api.parseSearchRoom(room)) : rooms)),
     // 지도 조회 범위 오류. 서버가 2026-08-30 에 `radiusKm` 상한 **200km** 를 세웠고,
     // 상한을 넘거나 위경도가 범위를 벗어나면 400 `40040 INVALID_MAP_SEARCH_AREA` 를 준다.
@@ -184,14 +223,14 @@
     isInvalidMapAreaError(error) {
       return String(error?.code ?? '') === '40040';
     },
-    roomDetail: (roomId) => request(`/api/v1/chat-rooms/${roomId}`),
+    roomDetail: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}`),
 
     // ── 2. 참가 신청·취소·찜 ──
-    applyToRoom: (roomId, applicationMessage) => request(`/api/v1/chat-rooms/${roomId}/applications`, {
+    applyToRoom: (roomId, applicationMessage) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications`, {
       method: 'POST', body: { applicationMessage: applicationMessage || null },
     }),
-    cancelMyApplication: (roomId) => request(`/api/v1/chat-rooms/${roomId}/applications/me`, { method: 'DELETE' }),
-    toggleFavorite: (roomId) => request(`/api/v1/chat-rooms/${roomId}/favorite`, { method: 'POST' }),
+    cancelMyApplication: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications/me`, { method: 'DELETE' }),
+    toggleFavorite: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/favorite`, { method: 'POST' }),
     // 26-1 찜한 모집. 응답은 SearchChatRoomResponse 배열이라 10 탐색 카드와 같은 모양이다.
     // 하트는 눌리는데 모아 보는 곳이 없어서 이 호출부가 세 플랫폼 모두 비어 있었다.
     favoriteRooms: () => request('/api/v1/chat-rooms/my/favorites')
@@ -206,7 +245,7 @@
     // 실서버 확인(2026-09-14 · 코스 176 에 두 번 눌러 true/1 → false/0, 원상복구).
     // iOS(`CourseDetailView.swift` `course.detail.favorite`)·안드로이드(`CourseDetailScreen.kt`)에는
     // 이미 있고 **웹에만 없었다** (QA DETAIL-002).
-    toggleCourseFavorite: (courseId) => request(`/api/v1/travel-courses/${courseId}/favorite`, { method: 'POST' }),
+    toggleCourseFavorite: (courseId) => request(apiPath`/api/v1/travel-courses/${courseId}/favorite`, { method: 'POST' }),
     // ── 2-1. 17 모집 만들기 ──
     // multipart 요청이다: request 파트가 application/json, thumbnail 파트가 바이너리다.
     // 2026-08-26 서버 변경으로 **thumbnail 이 필수**다 — 빼면 400 `40041`,
@@ -225,22 +264,22 @@
       return request('/api/v1/chat-rooms', { method: 'POST', body: form });
     },
     // 방 상태 전이 (RECRUITING / CONFIRMED / CANCELLED). 호스트만 가능하고 204 를 준다.
-    changeRoomStatus: (roomId, status) => request(`/api/v1/chat-rooms/${roomId}/status`, {
+    changeRoomStatus: (roomId, status) => request(apiPath`/api/v1/chat-rooms/${roomId}/status`, {
       method: 'POST', body: { status },
     }),
 
     // ── 3. 여행 코스 ──
-    publicCourses: (tagId) => request(`/api/v1/travel-courses/public${query({ tagId })}`),
+    publicCourses: (tagId) => request('/api/v1/travel-courses/public' + query({ tagId })),
     popularCourses: () => request('/api/v1/travel-courses/public/popular'),
     courseTags: () => request('/api/v1/travel-courses/tags'),
-    roomCourse: (roomId) => request(`/api/v1/travel-courses/chat-rooms/${roomId}`),
+    roomCourse: (roomId) => request(apiPath`/api/v1/travel-courses/chat-rooms/${roomId}`),
     // 18-1 경로 수정 · 18-7 이름·소개 수정 — 같은 엔드포인트다 (`PATCH`).
     // 2026-09-04 BE 회신 §5 로 `title`·`description` 선택 필드가 붙었다.
     // **생략하면 기존 값을 유지하는 부분 수정**이라 PUT 이 아니라 PATCH 다.
     // `places` 만 보내던 예전 호출도 그대로 동작한다.
     // 조건: 호스트가 직접 만든 `CUSTOM` 코스이고 **여행 확정 전**일 때만.
     // 저장되면 방에 시스템 메시지가 남고 참가자에게 알림이 간다.
-    updateRoomCourse: (roomId, { title, description, places } = {}) => request(`/api/v1/travel-courses/chat-rooms/${roomId}`, {
+    updateRoomCourse: (roomId, { title, description, places } = {}) => request(apiPath`/api/v1/travel-courses/chat-rooms/${roomId}`, {
       method: 'PATCH',
       body: {
         // 안 보낸 것과 빈 문자열은 다르다 — 빈 제목은 서버가 400 으로 막는다.
@@ -249,20 +288,20 @@
         ...(places ? { places } : {}),
       },
     }),
-    courseDetail: (courseId) => request(`/api/v1/travel-courses/${courseId}`),
+    courseDetail: (courseId) => request(apiPath`/api/v1/travel-courses/${courseId}`),
     // 12-1 검색 결과 · 코스. 서버는 **제목에 포함되거나 태그명이 일치**하는 공개 코스만 준다 —
     // 소개글(description)은 검색 대상이 아니다(ATTACH-COMPOSER-CANON R6, 실서버 확인).
     // 응답은 TravelCourseInformationResponse 배열이다.
-    searchCourses: (keyword) => request(`/api/v1/travel-courses/search${query({ keyword })}`),
+    searchCourses: (keyword) => request('/api/v1/travel-courses/search' + query({ keyword })),
     // 14 코스 상세 · "모집 중인 모임 보기". 모집 마감 전이고 내가 아직 참가하지 않은 방만 준다.
     // 응답은 SearchChatRoomResponse 배열이라 11 탐색 카드와 같은 모양이다(정본 §4).
-    courseChatRooms: (courseId) => request(`/api/v1/travel-courses/${courseId}/chat-rooms`)
+    courseChatRooms: (courseId) => request(apiPath`/api/v1/travel-courses/${courseId}/chat-rooms`)
       .then((rooms) => (Array.isArray(rooms) ? rooms.map((room) => api.parseSearchRoom(room)) : rooms)),
     // 27-4 코스 평가. 경로 변수는 courseId 가 아니라 **다녀온 방의 roomId** 다 —
     // 서버가 그 방의 코스를 찾아 점수를 붙인다(같은 코스라도 방마다 한 번씩 평가한다).
     // 점수는 정수 1~5 필수. 서버 조건은 "확정된 여행이 끝난 방의 참가자"(아니면 TRAVEL_COURSE_RATING_NOT_ALLOWED).
     // 이 호출부가 없어서 14 코스 상세의 averageRating·ratingCount 를 만드는 사람이 아무도 없었다.
-    rateRoomCourse: (roomId, score) => request(`/api/v1/travel-courses/chat-rooms/${roomId}/rating`, {
+    rateRoomCourse: (roomId, score) => request(apiPath`/api/v1/travel-courses/chat-rooms/${roomId}/rating`, {
       method: 'POST', body: { score: numberOrNull(score) },
     }),
     // 27-3 코스 공개. **제목·소개가 둘 다 필수**다(빈 문자열이면 400).
@@ -271,7 +310,7 @@
     // 응답은 { courseId, publicationStatus }.
     // 정본에 "여행자 코스 등록 API 없음" 이라고 적혀 있었지만 **틀린 말이었다** (NO-MOCK-CANON §4 정정).
     publishCourse: (courseId, { title, description, showCreatorNickname = true } = {}) => request(
-      `/api/v1/travel-courses/${courseId}/publication`,
+      apiPath`/api/v1/travel-courses/${courseId}/publication`,
       { method: 'POST', body: { title: textOrNull(title), description: textOrNull(description), showCreatorNickname: Boolean(showCreatorNickname) } },
     ),
 
@@ -280,20 +319,20 @@
     // 가입 중에는 아직 서비스 토큰이 없으므로 인증 없이 부른다 —
     // authenticated:true 로 두면 약관 화면이 "로그인이 필요해요"로 막혀 가입 자체가 불가능해진다.
     terms: () => request('/api/v1/terms', { authenticated: false }),
-    termDetail: (termId) => request(`/api/v1/terms/${termId}`, { authenticated: false }),
+    termDetail: (termId) => request(apiPath`/api/v1/terms/${termId}`, { authenticated: false }),
     // 종류(code)로 **현재 판본**을 받는다. 설정 화면은 termId 를 알 수 없다 —
     // termId 는 판본이 바뀔 때마다 새로 발급되므로 「이 종류의 약관」을 가리킬 수 없다.
     // 제목 문자열로 찾던 예전 방식은 처리방침 자리에 가입 동의서를 열었다 (QA BE-03).
-    termLatest: (code) => request(`/api/v1/terms/latest/${code}`, { authenticated: false }),
-    termHistory: (code) => request(`/api/v1/terms/history/${code}`, { authenticated: false }),
+    termLatest: (code) => request(apiPath`/api/v1/terms/latest/${code}`, { authenticated: false }),
+    termHistory: (code) => request(apiPath`/api/v1/terms/history/${code}`, { authenticated: false }),
 
     // ── 5. 알림 ──
-    notifications: ({ lastId, size, unreadOnly } = {}) => request(`/api/v1/notifications${query({ lastId, size, unreadOnly })}`),
-    readNotification: (notificationId) => request(`/api/v1/notifications/${notificationId}/read`, { method: 'PUT' }),
+    notifications: ({ lastId, size, unreadOnly } = {}) => request('/api/v1/notifications' + query({ lastId, size, unreadOnly })),
+    readNotification: (notificationId) => request(apiPath`/api/v1/notifications/${notificationId}/read`, { method: 'PUT' }),
     readAllNotifications: () => request('/api/v1/notifications/read-all', { method: 'PUT' }),
     notificationSettings: () => request('/api/v1/notifications/settings'),
     updateNotificationSettings: (body) => request('/api/v1/notifications/settings', { method: 'PUT', body }),
-    kickHistory: (notificationId) => request(`/api/v1/notifications/${notificationId}/kick-history`),
+    kickHistory: (notificationId) => request(apiPath`/api/v1/notifications/${notificationId}/kick-history`),
 
     // ── 6. 프로필 ──
     myProfile: () => request('/api/v1/users/me/profile'),
@@ -311,16 +350,16 @@
     // ⚠️ 경로 변수는 friendshipId 가 **아니라** 상대 userId 다
     // (FriendController `@DeleteMapping("/friends/{friendUserId}")` — 직접 확인).
     // 호출부가 없던 동안 드러나지 않던 부류의 실수라 이름을 서버와 같게 맞춰 둔다.
-    removeFriend: (friendUserId) => request(`/api/v1/users/me/friends/${friendUserId}`, { method: 'DELETE' }),
+    removeFriend: (friendUserId) => request(apiPath`/api/v1/users/me/friends/${friendUserId}`, { method: 'DELETE' }),
     receivedFriendRequests: () => request('/api/v1/users/me/friend-requests/received'),
     sentFriendRequests: () => request('/api/v1/users/me/friend-requests/sent'),
-    sendFriendRequest: (userId) => request(`/api/v1/users/me/friend-requests/${userId}`, { method: 'POST' }),
-    acceptFriendRequest: (requestId) => request(`/api/v1/users/me/friend-requests/${requestId}/accept`, { method: 'POST' }),
-    rejectFriendRequest: (requestId) => request(`/api/v1/users/me/friend-requests/${requestId}/reject`, { method: 'POST' }),
-    cancelFriendRequest: (requestId) => request(`/api/v1/users/me/friend-requests/${requestId}`, { method: 'DELETE' }),
+    sendFriendRequest: (userId) => request(apiPath`/api/v1/users/me/friend-requests/${userId}`, { method: 'POST' }),
+    acceptFriendRequest: (requestId) => request(apiPath`/api/v1/users/me/friend-requests/${requestId}/accept`, { method: 'POST' }),
+    rejectFriendRequest: (requestId) => request(apiPath`/api/v1/users/me/friend-requests/${requestId}/reject`, { method: 'POST' }),
+    cancelFriendRequest: (requestId) => request(apiPath`/api/v1/users/me/friend-requests/${requestId}`, { method: 'DELETE' }),
     blocks: () => request('/api/v1/users/me/blocks'),
-    blockUser: (userId) => request(`/api/v1/users/me/blocks/${userId}`, { method: 'POST' }),
-    unblockUser: (userId) => request(`/api/v1/users/me/blocks/${userId}`, { method: 'DELETE' }),
+    blockUser: (userId) => request(apiPath`/api/v1/users/me/blocks/${userId}`, { method: 'POST' }),
+    unblockUser: (userId) => request(apiPath`/api/v1/users/me/blocks/${userId}`, { method: 'DELETE' }),
     travelDex: () => request('/api/v1/users/me/travel-dex'),
 
     // ── 09 홈 날씨 ──
@@ -330,17 +369,30 @@
     gyeongbukWeather: () => request('/api/v1/weather/gyeongbuk'),
     // 다른 사용자의 공개 프로필. nicknameColor 가 여기서만 내려온다
     // (도감·멤버·동행자 목록 응답에는 없다).
-    publicProfile: (userId) => request(`/api/v1/users/${userId}/profile`),
+    publicProfile: (userId) => request(apiPath`/api/v1/users/${userId}/profile`),
     // 다른 여행자들이 그 사용자에게 남긴 평가. 응답에 여행 제목·작성 시각은 없다.
-    receivedTravelReviews: (userId) => request(`/api/v1/users/${userId}/travel-reviews`),
+    receivedTravelReviews: (userId) => request(apiPath`/api/v1/users/${userId}/travel-reviews`),
 
     // ── 8. 피드 ──
     // tab: FRIENDS · DISCOVER · **MINE**. MINE 은 2026-09-14 서버가 추가한 것으로
     // (BE-28) **공개 범위와 무관하게 내가 쓴 것만** 준다 — 「내 피드」 화면이 그릴 것이 없어
     // 피드 탭 전체로 떨어지던 문제를 위한 값이다. 실서버 확인: qa02 로 부르면 자기 글 2건
     // (FRIENDS 1 · PUBLIC 1)만 오고, 글이 없는 qa01 은 0건이다 (QA MY-010 · MY-011).
-    feeds: ({ tab, beforeFeedId, limit } = {}) => request(`/api/v1/feeds${query({ tab, beforeFeedId, limit })}`),
-    feedDetail: (feedId) => request(`/api/v1/feeds/${feedId}`),
+    feeds: ({ tab, beforeFeedId, limit } = {}) => request('/api/v1/feeds' + query({ tab, beforeFeedId, limit })),
+    // 26-2 내 피드 — 내 글을 `nextId` 가 없을 때까지 이어 받는다. 중간에 실패하면 전체를 실패로 본다.
+    myFeeds: async () => {
+      const feeds = [];
+      let cursor;
+      do {
+        const page = await request('/api/v1/feeds' + query({ tab: 'MINE', beforeFeedId: cursor, limit: 50 }));
+        if (!Array.isArray(page?.feeds)) return null;
+        feeds.push(...page.feeds);
+        // 커서는 줄어들기만 한다. 그렇지 않으면 같은 쪽을 끝없이 부르게 되므로 멈춘다.
+        cursor = page.nextId != null && (cursor == null || page.nextId < cursor) ? page.nextId : null;
+      } while (cursor != null);
+      return feeds;
+    },
+    feedDetail: (feedId) => request(apiPath`/api/v1/feeds/${feedId}`),
     // ── 23-1 댓글 목록 · ID 커서 페이지네이션 (2026-09-02 서버 변경) ──
     // 응답이 **배열에서 객체로** 바뀌었다: `{comments: [...], nextId}`.
     // 배열로 다루면 댓글이 0건으로 보인다 — feeds 와 같은 `{목록, nextId}` 모양이므로
@@ -349,7 +401,7 @@
     //   limit           — 최상위 댓글 수(기본 20 · 서버가 1~50 으로 보정)
     // 최상위 댓글은 최신 ID 부터 오고, `replies` 는 각 최상위 댓글 안에 그대로 들어 있다
     // (대댓글은 페이지네이션 대상이 아니다). 마지막 페이지면 `nextId` 가 null 이다.
-    feedComments: (feedId, { beforeCommentId, limit } = {}) => request(`/api/v1/feeds/${feedId}/comments${query({ beforeCommentId, limit })}`),
+    feedComments: (feedId, { beforeCommentId, limit } = {}) => request(apiPath`/api/v1/feeds/${feedId}/comments` + query({ beforeCommentId, limit })),
     // ── 24 피드 글쓰기 → POST /feeds ──
     // **multipart/form-data 다.** request 파트가 application/json, images 파트가 사진 1~10장이다.
     // application/json 으로 보내면 서버가 500 을 낸다 — createRoom 과 같은 규칙이다.
@@ -371,7 +423,7 @@
     // 204 No Content. details 는 선택이고 최대 300자다.
     // 오류: 자기 자신 신고 400 `40045`, 중복 신고 409, 참가자가 아니면 403.
     reportMember: (roomId, memberId, { reason, details } = {}) => request(
-      `/api/v1/chat-rooms/${roomId}/members/${memberId}/reports`,
+      apiPath`/api/v1/chat-rooms/${roomId}/members/${memberId}/reports`,
       {
         method: 'POST',
         body: details && details.trim() ? { reason, details: details.trim().slice(0, 300) } : { reason },
@@ -384,7 +436,7 @@
     roomReportReasons: () => request('/api/v1/chat-rooms/report-reasons'),
     // 204 No Content. details 는 선택이고 최대 300자다.
     // 오류: 본인이 개설한 모집 400 `40044`, 중복 신고 409 `40920`.
-    reportRoom: (roomId, { reason, details } = {}) => request(`/api/v1/chat-rooms/${roomId}/reports`, {
+    reportRoom: (roomId, { reason, details } = {}) => request(apiPath`/api/v1/chat-rooms/${roomId}/reports`, {
       method: 'POST',
       body: details && details.trim() ? { reason, details: details.trim().slice(0, 300) } : { reason },
     }),
@@ -397,7 +449,7 @@
     // 오류: 본인 댓글 400 `40046` · 중복 409 `40922` · 없는 댓글 404 `40422` ·
     //       비공개 피드 403 `40306` · details 301자 400 `40000`.
     reportFeedComment: (feedId, commentId, { reason, details } = {}) => request(
-      `/api/v1/feeds/${feedId}/comments/${commentId}/reports`,
+      apiPath`/api/v1/feeds/${feedId}/comments/${commentId}/reports`,
       {
         method: 'POST',
         body: details && details.trim() ? { reason, details: details.trim().slice(0, 300) } : { reason },
@@ -409,12 +461,12 @@
     // 중복 신고 409 `40917`("이미 신고한 피드입니다"), 없는 피드 404.
     // `details` 301자는 400 `40000`(`size must be between 0 and 300`)이라 화면에서 300자로 자른다.
     // 정본이 처음 403 이라 적었던 자리가 이 400 `40039` 다 — 화면은 코드로 갈라 본다.
-    reportFeed: (feedId, { reason, details } = {}) => request(`/api/v1/feeds/${feedId}/reports`, {
+    reportFeed: (feedId, { reason, details } = {}) => request(apiPath`/api/v1/feeds/${feedId}/reports`, {
       method: 'POST',
       body: details && details.trim() ? { reason, details: details.trim().slice(0, 300) } : { reason },
     }),
-    likeFeed: (feedId) => request(`/api/v1/feeds/${feedId}/like`, { method: 'POST' }),
-    addFeedComment: (feedId, content, parentCommentId) => request(`/api/v1/feeds/${feedId}/comments`, {
+    likeFeed: (feedId) => request(apiPath`/api/v1/feeds/${feedId}/like`, { method: 'POST' }),
+    addFeedComment: (feedId, content, parentCommentId) => request(apiPath`/api/v1/feeds/${feedId}/comments`, {
       method: 'POST', body: { content, parentCommentId: parentCommentId || null },
     }),
 
@@ -425,24 +477,24 @@
     // 사진은 기존 첨부가 유지되고, 공개 범위는 댓글 쓴 사람이 갑자기 못 보게 되는 것을 막으려
     // 생성 때 정한 값을 그대로 둔다. 그래서 24-6 화면에는 그 둘의 편집 UI 를 두지 않는다.
     // 작성자 본인만 된다. 없는 피드는 404 `40417`.
-    updateFeed: (feedId, content) => request(`/api/v1/feeds/${feedId}`, {
+    updateFeed: (feedId, content) => request(apiPath`/api/v1/feeds/${feedId}`, {
       method: 'PUT', body: { content },
     }),
     // 204 No Content. 사진·댓글·좋아요·신고 관계가 함께 정리되고, 커밋 뒤 이미지 파일도 지워진다.
     // **되돌릴 수 없다** — 23-3 확인 단계를 거친 뒤에만 부른다.
-    deleteFeed: (feedId) => request(`/api/v1/feeds/${feedId}`, { method: 'DELETE' }),
+    deleteFeed: (feedId) => request(apiPath`/api/v1/feeds/${feedId}`, { method: 'DELETE' }),
     // 댓글은 공백 불가 · **최대 500자**다(신고 details 의 300자와 다르다 — 헷갈리기 쉽다).
     // 없는 댓글은 404 `40422`.
-    updateFeedComment: (feedId, commentId, content) => request(`/api/v1/feeds/${feedId}/comments/${commentId}`, {
+    updateFeedComment: (feedId, commentId, content) => request(apiPath`/api/v1/feeds/${feedId}/comments/${commentId}`, {
       method: 'PUT', body: { content },
     }),
     // 최상위 댓글을 지우면 **달린 답글도 함께** 사라진다 — 화면이 그 사실을 먼저 알려야 한다.
-    deleteFeedComment: (feedId, commentId) => request(`/api/v1/feeds/${feedId}/comments/${commentId}`, {
+    deleteFeedComment: (feedId, commentId) => request(apiPath`/api/v1/feeds/${feedId}/comments/${commentId}`, {
       method: 'DELETE',
     }),
 
     // ── 9. 내 모임 ──
-    myRooms: (filter) => request(`/api/v1/chat-rooms/my${query({ filter })}`),
+    myRooms: (filter) => request('/api/v1/chat-rooms/my' + query({ filter })),
     myWaitingRooms: () => request('/api/v1/chat-rooms/my-waiting'),
     myKickHistories: () => request('/api/v1/chat-rooms/my-kick-histories'),
 
@@ -461,7 +513,8 @@
     // `coursePublicationAvailable`)이 이 응답(MyChatRoomSummaryResponse)에만 있어서,
     // id 만 돌려주면 화면이 같은 목록을 한 번 더 불러야 한다.
     async completedTripRoom(preferredRoomId = api.selectedRoomId()) {
-      const rooms = await api.myRooms().catch(() => null);
+      // 못 받아온 것을 「다녀온 여행이 없다」로 읽지 않는다 — 실패는 그대로 넘겨 화면이 「다시 시도」를 보이게 한다.
+      const rooms = await api.myRooms();
       if (!Array.isArray(rooms)) return null;
       const completed = rooms.filter((room) => api.isCompletedTrip(room));
       if (preferredRoomId != null) {
@@ -510,16 +563,32 @@
 
     // ── 11. 방 내부 읽기·쓰기 ──
     // 참여 중인 방만 200이고 비참여자는 403이다. 403이면 화면은 목데이터를 그대로 유지한다.
-    roomMembers: (roomId) => request(`/api/v1/chat-rooms/${roomId}/members`),
-    roomNotices: (roomId) => request(`/api/v1/chat-rooms/${roomId}/notices`),
-    roomMessages: (roomId, { beforeMessageId, limit } = {}) => request(`/api/v1/chat-rooms/${roomId}/messages${query({ beforeMessageId, limit })}`),
-    roomRoadmap: (roomId) => request(`/api/v1/chat-rooms/${roomId}/roadmap/current`),
+    roomMembers: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/members`),
+    roomNotices: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/notices`),
+    roomMessages: (roomId, { beforeMessageId, limit } = {}) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages` + query({ beforeMessageId, limit })),
+    roomRoadmap: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/roadmap/current`),
     // 텍스트 메시지 전송. 사진·장소·투표·정산·관광 장소는 엔드포인트가 따로다 (아래 12번).
-    sendRoomMessage: (roomId, content, { mentionedUserIds = [], replyToMessageId = null } = {}) => request(`/api/v1/chat-rooms/${roomId}/messages`, {
+    sendRoomMessage: (roomId, content, { mentionedUserIds = [], replyToMessageId = null } = {}) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages`, {
       method: 'POST', body: { content, mentionedUserIds, replyToMessageId },
     }),
+    // `after` 번호 뒤에 내가 보낸 같은 글. 있으면 이미 도착한 것이다 (QA-C15).
+    arrivedRoomMessage(messages, content, after) {
+      const mine = api.myUserId();
+      if (mine == null || after == null) return null;
+      return (messages || []).find((message) => Number(message.messageId) > Number(after)
+        && String(message.senderId) === String(mine)
+        && !message.imageUrl && !message.location && !message.tourismContent && !message.poll
+        && String(message.content || '').trim() === content) || null;
+    },
+    // 글을 한 번만 보낸다. 앞서 보냈다가 답을 못 받은 글(`after` 가 있는 글)이면
+    // 최근 대화를 먼저 읽어, 이미 도착했으면 다시 보내지 않고 그 메시지를 돌려준다.
+    async sendRoomMessageOnce(roomId, content, after = null) {
+      const arrived = after == null ? null
+        : api.arrivedRoomMessage((await api.roomMessages(roomId, { limit: 50 }))?.messages, content, after);
+      return arrived || api.sendRoomMessage(roomId, content);
+    },
     // 공지 등록 — 호스트만. 고정은 서버 정책상 최대 3개.
-    createRoomNotice: (roomId, notice, pinned) => request(`/api/v1/chat-rooms/${roomId}/notices`, {
+    createRoomNotice: (roomId, notice, pinned) => request(apiPath`/api/v1/chat-rooms/${roomId}/notices`, {
       method: 'POST', body: { notice, pinned: Boolean(pinned) },
     }),
     // 공지 수정·고정 토글. notice·pinned 를 모두 null 로 보내면 서버가 삭제한다.
@@ -527,17 +596,24 @@
     // BE-30: `expectedUpdatedAt`(선택)에 **내가 읽은 공지의 `updatedAt`** 을 실으면, 그 사이 남이
     // 먼저 고쳤을 때 서버가 409 `40923` 으로 거절한다(안 실으면 예전처럼 마지막 쓰기가 이긴다).
     // **값이 없으면 키를 아예 뺀다** — null 은 검사하지 않는 것과 같지만 없는 키가 뜻이 분명하다.
-    updateRoomNotice: (roomId, noticeId, { notice = null, pinned = null, expectedUpdatedAt = null } = {}) => request(`/api/v1/chat-rooms/${roomId}/notices/${noticeId}`, {
+    updateRoomNotice: (roomId, noticeId, { notice = null, pinned = null, expectedUpdatedAt = null } = {}) => request(apiPath`/api/v1/chat-rooms/${roomId}/notices/${noticeId}`, {
       method: 'PUT', body: { notice, pinned, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) },
     }),
     // 공지 삭제는 **전용 엔드포인트**다 (PUT 에 null 을 넣는 것이 아니다 — 백엔드 ChatRoomController 확인).
     // 되돌릴 수 없다: 20-3a 는 확인 단계를 거친 뒤에만 부른다.
-    deleteRoomNotice: (roomId, noticeId) => request(`/api/v1/chat-rooms/${roomId}/notices/${noticeId}`, { method: 'DELETE' }),
+    deleteRoomNotice: (roomId, noticeId) => request(apiPath`/api/v1/chat-rooms/${roomId}/notices/${noticeId}`, { method: 'DELETE' }),
     // 내 메시지 삭제 — 204 No Content. 참가자가 **자기 메시지만** 지울 수 있다
     // (시스템 메시지·남의 메시지는 안 된다). 행을 지우지 않고 본문을
     // `삭제된 메시지입니다` 로 바꾸므로 **id·보낸 사람·보낸 시각·답글 관계는 그대로 남는다.**
     // 없는 메시지는 404 `40423`.
-    deleteRoomMessage: (roomId, messageId) => request(`/api/v1/chat-rooms/${roomId}/messages/${messageId}`, {
+    // 지우려고 고른 그 글. 없거나 지울 수 없는 글이면 null — **다른 글을 대신 주지 않는다** (QA A-100).
+    // 최근 글 묶음에서 찾으면 위로 올려 고른 옛 글이 빠지므로 그 글 하나만 읽는다.
+    ownRoomMessage: async (roomId, messageId) => {
+      const page = await api.roomMessages(roomId, { beforeMessageId: messageId + 1, limit: 1 });
+      return (page?.messages || []).find((message) => Number(message?.messageId) === messageId
+        && message.type !== 'SYSTEM' && message.content !== '삭제된 메시지입니다' && api.sentByMe(message)) || null;
+    },
+    deleteRoomMessage: (roomId, messageId) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/${messageId}`, {
       method: 'DELETE',
     }),
     // 18-6 모집 내용 수정 — **multipart/form-data · PATCH** 다.
@@ -550,7 +626,7 @@
       const form = new global.FormData();
       form.append('request', new global.Blob([JSON.stringify(payload)], { type: 'application/json' }));
       if (thumbnail) form.append('thumbnail', thumbnail);
-      return request(`/api/v1/chat-rooms/${roomId}`, { method: 'PATCH', body: form });
+      return request(apiPath`/api/v1/chat-rooms/${roomId}`, { method: 'PATCH', body: form });
     },
 
     // ── 12. 20-2 첨부 시트 · 특수 메시지 5종 ──
@@ -568,27 +644,27 @@
       form.append('image', image);
       const text = textOrNull(caption);
       if (text) form.append('caption', new global.Blob([text], { type: 'text/plain;charset=utf-8' }));
-      return request(`/api/v1/chat-rooms/${roomId}/messages/images`, { method: 'POST', body: form });
+      return request(apiPath`/api/v1/chat-rooms/${roomId}/messages/images`, { method: 'POST', body: form });
     },
     // 관광 장소 카드. contentId 는 숫자만 유효하다 (TourAPI 샘플의 'CT…' 형식은 서버에 없다).
-    shareRoomTourismContent: (roomId, contentId) => request(`/api/v1/chat-rooms/${roomId}/messages/tourism-contents`, {
+    shareRoomTourismContent: (roomId, contentId) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/tourism-contents`, {
       method: 'POST', body: { contentId: numberOrNull(contentId) },
     }),
     // 집합 위치 공유는 **본문이 없다** — 서버가 방에 저장된 집합 좌표·안내를 그대로 카드로 만든다.
     // 집합 좌표가 없는 방은 400 이다.
-    shareRoomLocation: (roomId) => request(`/api/v1/chat-rooms/${roomId}/messages/locations`, { method: 'POST' }),
+    shareRoomLocation: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/locations`, { method: 'POST' }),
     // 투표 개최. 질문 필드명은 title 이 아니라 question 이고 선택지는 2~5개·중복 금지다.
-    createRoomPoll: (roomId, { question, options = [], anonymous = true } = {}) => request(`/api/v1/chat-rooms/${roomId}/messages/polls`, {
+    createRoomPoll: (roomId, { question, options = [], anonymous = true } = {}) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/polls`, {
       method: 'POST', body: { question: textOrNull(question), options, anonymous: Boolean(anonymous) },
     }),
     // 정산 메모 (송금 기능 없음 · 최대 1000자)
-    shareRoomSettlementMemo: (roomId, memo) => request(`/api/v1/chat-rooms/${roomId}/messages/settlement-memos`, {
+    shareRoomSettlementMemo: (roomId, memo) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/settlement-memos`, {
       method: 'POST', body: { memo: textOrNull(memo) },
     }),
     // 투표 참여 — 이미 다른 선택지를 골랐으면 서버가 기존 표를 옮긴다(중복 투표가 아니다).
-    votePollOption: (roomId, messageId, optionId) => request(`/api/v1/chat-rooms/${roomId}/messages/${messageId}/poll-options/${optionId}/vote`, { method: 'PUT' }),
+    votePollOption: (roomId, messageId, optionId) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/${messageId}/poll-options/${optionId}/vote`, { method: 'PUT' }),
     // 투표 취소. 두 응답 모두 갱신된 메시지(투표 카드)를 그대로 돌려준다.
-    cancelPollVote: (roomId, messageId) => request(`/api/v1/chat-rooms/${roomId}/messages/${messageId}/vote`, { method: 'DELETE' }),
+    cancelPollVote: (roomId, messageId) => request(apiPath`/api/v1/chat-rooms/${roomId}/messages/${messageId}/vote`, { method: 'DELETE' }),
 
     // 투표 카드 표시 유틸 — 서버가 비율을 주지 않아 표 수로 계산한다. 아무도 안 골랐으면 0 이다.
     pollPercent(poll, option) {
@@ -605,13 +681,13 @@
 
     // ── 13. 방별 알림 설정 (20-1 "이 모임의 알림만 끄기") ──
     // 별도 설정이 없으면 서버 기본값은 켜짐이고, PUT 응답도 { roomId, enabled } 다.
-    roomNotificationSetting: (roomId) => request(`/api/v1/notifications/settings/chat-rooms/${roomId}`),
-    updateRoomNotificationSetting: (roomId, enabled) => request(`/api/v1/notifications/settings/chat-rooms/${roomId}`, {
+    roomNotificationSetting: (roomId) => request(apiPath`/api/v1/notifications/settings/chat-rooms/${roomId}`),
+    updateRoomNotificationSetting: (roomId, enabled) => request(apiPath`/api/v1/notifications/settings/chat-rooms/${roomId}`, {
       method: 'PUT', body: { enabled: Boolean(enabled) },
     }),
 
     // ── 14. 17-3 집합 정보 수정 (호스트 · 여행 확정 전까지) ──
-    updateMeetingInfo: (roomId, body) => request(`/api/v1/chat-rooms/${roomId}/meeting-info`, { method: 'PUT', body }),
+    updateMeetingInfo: (roomId, body) => request(apiPath`/api/v1/chat-rooms/${roomId}/meeting-info`, { method: 'PUT', body }),
     // 요청 본문 조립. meetingDateTime 은 **필수** 라 화면에 시간 입력 자리가 없으면 방의 현재 값을 그대로 유지한다.
     // 좌표·상세 안내는 nullable 이라 사용자가 지운 값은 null 로 보낸다(문구를 지어내지 않는다).
     buildMeetingInfoRequest(room = {}, patch = {}) {
@@ -626,7 +702,7 @@
 
     // ── 15. 동행자 (20-1 동행자 · 27-1 여행 마무리) ──
     // 응답은 래핑 객체가 아니라 JSON 배열이다. 완료한 여행만 200 이다.
-    roomCompanions: (roomId) => request(`/api/v1/chat-rooms/${roomId}/companions`)
+    roomCompanions: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/companions`)
       .then((list) => (Array.isArray(list) ? list.map((item) => api.parseCompanion(item)) : list)),
     parseCompanion(raw) {
       if (!raw || typeof raw !== 'object') return raw;
@@ -651,44 +727,44 @@
     // mannerScore 는 1~5 필수다. 예전에는 기획 27-1 에 점수 입력 자리가 없어 호출할 수가 없었는데,
     // 2026-08-30 기획(ATTACH-COMPOSER-CANON §6-2)에 별점이 생겨 이제 화면이 값을 만든다.
     reviewCompanion: (roomId, companionUserId, { mannerScore, oneLineReview = null } = {}) => request(
-      `/api/v1/chat-rooms/${roomId}/companions/${companionUserId}/review`,
+      apiPath`/api/v1/chat-rooms/${roomId}/companions/${companionUserId}/review`,
       { method: 'PUT', body: { mannerScore: numberOrNull(mannerScore), oneLineReview: textOrNull(oneLineReview) } },
     ),
 
     // ── 16. 18 모집 관리 · 참가 신청 승인·거절 (호스트) ──
-    roomApplications: (roomId) => request(`/api/v1/chat-rooms/${roomId}/applications`),
-    approveApplication: (roomId, applicationId) => request(`/api/v1/chat-rooms/${roomId}/applications/${applicationId}/approve`, { method: 'POST' }),
-    rejectApplication: (roomId, applicationId) => request(`/api/v1/chat-rooms/${roomId}/applications/${applicationId}`, { method: 'DELETE' }),
+    roomApplications: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications`),
+    approveApplication: (roomId, applicationId) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications/${applicationId}/approve`, { method: 'POST' }),
+    rejectApplication: (roomId, applicationId) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications/${applicationId}`, { method: 'DELETE' }),
     // 대기열 — 정원이 찬 방에서 호스트가 승인하면 멤버가 아니라 이 줄에 선다
     // (`ApprovalResult.WAITLISTED`). `position` 1 이 자리가 나면 자동 합류할 사람이다.
     // 호스트가 아니면 403, 없는 방이면 404 — 화면은 그 실패를 목록 없음으로 되돌리지 않는다.
-    roomWaitlist: (roomId) => request(`/api/v1/chat-rooms/${roomId}/applications/waitlist`),
+    roomWaitlist: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications/waitlist`),
     // 거절 기록 — 호스트가 거절한 신청이 최신순으로 쌓인다.
     // 응답: [{applicationId, applicationMessage, applicant, appliedAt, rejectedAt}]
     // 실서버 확인(2026-09-14 · `GET /chat-rooms/351/applications/rejected` → 200 `[]`).
     // 예전에 이 자리를 「조회 API 자체가 없다」고 적었는데 **틀린 말이었다** — 화면에 없는 것을
     // 서버에 없는 것으로 옮겨 적은 것이다. 적기 전에 실서버로 불러 본다 (QA HOST-010).
-    roomRejectedApplications: (roomId) => request(`/api/v1/chat-rooms/${roomId}/applications/rejected`),
+    roomRejectedApplications: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/applications/rejected`),
 
     // ── 17. 나가기·내보내기 (파괴적 — QA 데이터 보호를 위해 실호출로 검증하지 않았다) ──
-    leaveRoom: (roomId) => request(`/api/v1/chat-rooms/${roomId}/members/me`, { method: 'DELETE' }),
+    leaveRoom: (roomId) => request(apiPath`/api/v1/chat-rooms/${roomId}/members/me`, { method: 'DELETE' }),
     // 사유는 필수(1~500자)이고 강퇴 이력에 비공개로 저장된다.
-    kickRoomMember: (roomId, memberId, reason) => request(`/api/v1/chat-rooms/${roomId}/members/${memberId}`, {
+    kickRoomMember: (roomId, memberId, reason) => request(apiPath`/api/v1/chat-rooms/${roomId}/members/${memberId}`, {
       method: 'DELETE', body: { reason: textOrNull(reason) },
     }),
 
     // 화면 간 선택 컨텍스트
-    selectRoom: (roomId) => remember('moyeo.selectedRoomId', roomId == null ? null : String(roomId)),
-    selectedRoomId: () => queryParam('roomId') || recall('moyeo.selectedRoomId'),
-    selectFeed: (feedId) => remember('moyeo.selectedFeedId', feedId == null ? null : String(feedId)),
+    selectRoom: (roomId) => rememberId('moyeo.selectedRoomId', 'roomId', roomId),
+    selectedRoomId: () => queryId('roomId') || recallId('moyeo.selectedRoomId'),
+    selectFeed: (feedId) => rememberId('moyeo.selectedFeedId', 'feedId', feedId),
     // ?feedId= 딥링크 진입을 roomId·courseId 와 같은 관례로 받는다.
     // 라이브 캡처는 세션 컨텍스트 없이 화면으로 바로 들어가므로 이 값이 없으면 23·23-1 이 목데이터로 남는다.
-    selectedFeedId: () => queryParam('feedId') || recall('moyeo.selectedFeedId'),
+    selectedFeedId: () => queryId('feedId') || recallId('moyeo.selectedFeedId'),
     // 12 검색 → 12-1 검색 결과로 넘기는 검색어. ?keyword= 딥링크도 같은 관례로 받는다.
     selectSearchKeyword: (keyword) => remember('moyeo.searchKeyword', keyword == null ? null : String(keyword)),
     selectedSearchKeyword: () => queryParam('keyword') || recall('moyeo.searchKeyword') || '',
-    selectCourse: (courseId) => remember('moyeo.selectedCourseId', courseId == null ? null : String(courseId)),
-    selectedCourseId: () => queryParam('courseId') || recall('moyeo.selectedCourseId'),
+    selectCourse: (courseId) => rememberId('moyeo.selectedCourseId', 'courseId', courseId),
+    selectedCourseId: () => queryId('courseId') || recallId('moyeo.selectedCourseId'),
     rememberKickHistory: (history) => remember('moyeo.kickHistory', history),
     recalledKickHistory: () => recall('moyeo.kickHistory', true),
     // 20-1 사이드 메뉴에서 고른 멤버 — 20-1a 멤버 액션·30-2 신고 시트가 이어받는다
@@ -697,11 +773,11 @@
     // ?memberId= 딥링크 진입(roomId·courseId·feedId 와 같은 관례). 20-1 을 거치지 않고 20-1a·20-1b 로
     // 바로 들어오는 라이브 캡처·QA 에서 대상 멤버를 지정한다. 없으면 아무도 고르지 않은 상태다 —
     // 임의의 멤버를 골라주지 않는다(내보내기가 달린 화면이다).
-    selectedMemberId: () => queryParam('memberId'),
+    selectedMemberId: () => queryId('memberId'),
     // ?userId= 딥링크 진입. 25 프로필 카드는 인앱에서 nav 파라미터로 대상을 받는데,
     // 화면으로 바로 들어오는 라이브 캡처·QA 에는 그 값이 없다. 없으면 null 이라
     // 호출부가 기존 목데이터를 그대로 유지한다 — 아무나 골라주지 않는다.
-    selectedUserId: () => queryParam('userId'),
+    selectedUserId: () => queryId('userId'),
     // 서버 닉네임은 "형용사 동물 숫자" 형식이다. 프로필 이미지가 없을 때 아바타를 여기서 끌어온다.
     // 목데이터의 동물을 그대로 두면 "따스한 기린"인데 곰이 뜬다 — 실제 라이브 캡처에서 나온 상태다.
     // 일러스트는 6종뿐이라 없는 동물은 온보딩과 같은 이모지로 떨어진다.
@@ -755,7 +831,7 @@
     // 딥링크·라이브 캡처 진입 — 앞 화면을 거치지 않으면 보관소가 비어 있다.
     // memberId·userId 와 같은 관례로 ?파라미터를 받아 서버 목록에서 대상을 찾아 준다.
     // 못 찾으면 null 이라 화면은 안내만 남긴다 — 아무 항목이나 골라주지 않는다.
-    selectedNoticeId: () => queryParam('noticeId'),
+    selectedNoticeId: () => queryId('noticeId'),
     findRoomNotice(roomId, noticeId) {
       if (roomId == null || noticeId == null) return Promise.resolve(null);
       return api.roomNotices(roomId)
@@ -763,7 +839,7 @@
           .find((item) => String(item.noticeId) === String(noticeId)) || null)
         .catch(() => null);
     },
-    selectedFriendUserId: () => queryParam('friendUserId'),
+    selectedFriendUserId: () => queryId('friendUserId'),
     findFriend(friendUserId) {
       if (friendUserId == null) return Promise.resolve(null);
       return api.friends()
@@ -781,7 +857,7 @@
         })
         .catch(() => null);
     },
-    selectedBlockedUserId: () => queryParam('blockedUserId'),
+    selectedBlockedUserId: () => queryId('blockedUserId'),
     findBlockedUser(userId) {
       if (userId == null) return Promise.resolve(null);
       return api.blocks()
@@ -986,6 +1062,32 @@
       // 구분자는 안드로이드·iOS 와 같은 " · " 다. 세 플랫폼이 같은 문구를 쓴다.
       return time ? `${time} · ${details}` : details;
     },
+    // 여행 당일 진행 상황 — 채팅방(20)의 띠와 여행 당일 화면(20-5)이 **같은 값**을 쓴다 (QA A-60 · A-61).
+    // 서버의 progress 는 도착 여부가 아니라 **코스에 적힌 시각이 지났는지**다. 모임이 코스보다 늦게 모이면
+    // 아직 만나기도 전에 첫 방문지가 CURRENT 로 온다. 그래서 집합 시각 전에는 아무 곳도 시작하지 않은
+    // 것으로 보고, 다음 일정은 모임에서 정한 집합 시각으로 적는다.
+    // 세 플랫폼이 같은 규칙이다 (iOS `TripDayProgress.swift` · 안드로이드 `TripDayProgress.kt`).
+    tripDayProgress(roadmap, room, now = new Date()) {
+      const places = roadmap?.places || [];
+      const clock = (value) => clockText(String(value || '').split('T')[1]);
+      const meeting = room?.meetingDateTime ? new Date(room.meetingDateTime) : null;
+      if (meeting && now < meeting) {
+        const countText = `방문지 0/${places.length}`;
+        return {
+          steps: places.map(() => 'UPCOMING'), countText, currentTitle: null, headline: countText,
+          nextText: [`${clock(room.meetingDateTime)} 집합`, textOrNull(room.meetingDetails)].filter(Boolean).join(' · '),
+        };
+      }
+      const steps = places.map((place) => place.progress);
+      const countText = `방문지 ${steps.filter((step) => step !== 'UPCOMING').length}/${places.length}`;
+      const currentTitle = places.find((place) => place.progress === 'CURRENT')?.title || null;
+      const next = roadmap?.nextPlace || places.find((place) => place.progress === 'UPCOMING') || null;
+      return {
+        steps, countText, currentTitle,
+        headline: currentTitle ? `현재 ${countText} · ${currentTitle}` : countText,
+        nextText: next ? [clock(next.scheduledAt), next.title].filter(Boolean).join(' ') : null,
+      };
+    },
 
     // 표시 유틸 — 서버 날짜/시간을 화면 문구로
     formatDate(dateText) {
@@ -1109,13 +1211,20 @@
       if (nights != null && days != null) return `${nights}박 ${days}일`;
       return '숙박';
     },
+    // 확정된 모임의 상태 글자. 첫날부터 끝날 때(`roomTripEnded`)까지는 「여행 중」, 그 뒤로 「여행 종료」다.
+    // 모임 목록·내 여행·채팅방·모임 정보가 함께 쓴다 — 두 앱과 같은 규칙 (QA A-76).
+    confirmedTripLabel(room) {
+      if (api.roomTripEnded(room)) return '여행 종료';
+      const first = String(room?.startDate || '').slice(0, 10);
+      return first && first <= koreanDay(new Date()) ? '여행 중' : '여행 확정';
+    },
     // 19 모임 목록·26 내 여행 카드의 상태 글자. 확정된 모임은 모집이 끝났으니 마감 D-day 대신
     // 확정이라고 적는다. 안드로이드 `listStatusText`·iOS 와 같은 규칙 (QA A-34).
     roomStatusLabel(room) {
       if (!room) return '';
       if (room.status === 'CANCELLED') return '모집 취소';
       if (room.ended) return '여행 종료';
-      if (room.status === 'CONFIRMED') return '여행 확정';
+      if (room.status === 'CONFIRMED') return api.confirmedTripLabel(room);
       return api.deadlineLabel(room.recruitmentDDay) || '모집중';
     },
     // 마감까지 남은 날. 당일은 「D-0」 대신 「오늘 마감」이고, 모르거나 지난 마감은 비운다 (앱과 같은 말).
@@ -1128,12 +1237,24 @@
     roomDeadlineDday(room) {
       return !room || room.status === 'CANCELLED' || room.status === 'CONFIRMED' ? '' : api.deadlineDday(room.recruitmentDDay);
     },
-    // 여행이 끝났는지. 마지막 날 당일은 아직 여행 중이고 그 다음 날부터 끝난 것으로 센다 (서버·두 앱과 같은 규칙).
+    // 여행이 끝났는지. 당일치기는 종료 시각에 끝나므로 서버의 `ended` 를 그대로 따른다.
+    // 서버가 주지 않으면 마지막 날 다음 날부터 끝난 것으로 센다 (두 앱과 같은 규칙).
+    // 지금 이 방의 호스트인지. 끝난 여행에서 나간 호스트는 hostId 에 그대로 남고 참여 상태만 NONE 이 된다.
+    isRoomHost(room, userId) {
+      return room?.hostId != null && userId != null
+        && String(room.hostId) === String(userId) && room.myParticipationStatus !== 'NONE';
+    },
     roomTripEnded(room, now = new Date()) {
+      if (typeof room?.ended === 'boolean') return room.ended;
       const lastDay = room?.endDate || room?.startDate;
       if (!lastDay) return false;
-      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
-      return today > String(lastDay).slice(0, 10);
+      return koreanDay(now) > String(lastDay).slice(0, 10);
+    },
+    // 나가도 모임이 그대로 남는 끝난 여행인가. **호스트는 서버가 `ended` 를 줄 때만** 그렇다고 본다 —
+    // 값을 주지 않는 옛 서버는 끝난 여행에서도 호스트가 나가면 모임을 없앤다. 두 앱과 같은 규칙.
+    leavesFinishedTrip(room, isHost) {
+      if (room?.status !== 'CONFIRMED' || !api.roomTripEnded(room)) return false;
+      return !isHost || typeof room.ended === 'boolean';
     },
     // 신청해 두고 기다리는 중인가. 신청한 사람에게도 `canApply` 는 false 라 이것부터 봐야 한다 (QA A-46).
     // 신청중 목록과 같은 말을 쓴다. 모집이 끝난 방은 기다릴 일이 없어 null 이다.

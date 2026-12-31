@@ -369,11 +369,22 @@
     document.head.appendChild(style);
   }
 
+  // 한 번 누르면 되돌릴 수 없는 화면. 주소(`?screen=`)로 바로 열 수 있으면 남이 보낸 링크와
+  // 버튼 한 번으로 모임이 없어지거나 탈퇴가 된다 (보안 검수 K-25). 앱 안에서 눌러 온 때만 연다.
+  // 캡처·개발용 로컬 주소에서는 그대로 열린다.
+  const IN_APP_ONLY_ROUTES = [
+    'leave-alert', 'leave-member', 'member-actions', 'member-remove', 'trip-status', 'apply-cancel',
+    'account-delete', 'feed-actions', 'feed-delete', 'comment-edit', 'message-delete', 'notice-edit',
+    'friend-manage', 'unblock-confirm',
+  ];
+  const isLocalHost = () => ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
   function getInitialRoute() {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('screen') || params.get('route');
     if (!raw) return 'splash';
-    return SCREEN_TO_ROUTE[raw] || raw;
+    const route = Object.prototype.hasOwnProperty.call(SCREEN_TO_ROUTE, raw) ? SCREEN_TO_ROUTE[raw] : raw;
+    return IN_APP_ONLY_ROUTES.includes(route) && !isLocalHost() ? 'home' : route;
   }
 
   function shouldBootstrapAuth() {
@@ -408,10 +419,67 @@
     return window.navigator.onLine !== false;
   }
 
+  // ── 자판이 열리면 화면을 자판 위 남은 높이에 맞춘다 (QA A-96) ──
+  // 아이폰 Safari 와 안드로이드 Chrome 은 자판이 열려도 `100dvh` 를 줄이지 않는다. 그래서 아래에 붙은
+  // 버튼이 자판 뒤로 들어갔다. 화면마다 고치지 않고 무대 하나를 줄이면 아래 버튼이 모두 따라 올라온다.
+  const KEYBOARD_MIN_HEIGHT = 120; // 주소 줄이 접히고 펴지는 정도는 자판으로 보지 않는다.
+  function isTypingField(element) {
+    if (!element) return false;
+    if (element.tagName === 'TEXTAREA') return true;
+    return element.tagName === 'INPUT'
+      && !['button', 'checkbox', 'file', 'radio', 'range', 'submit'].includes(element.type);
+  }
+
+  // 자판이 열려 있으면 { height, top }, 아니면 null.
+  function useVisibleArea() {
+    const [area, setArea] = React.useState(null);
+    React.useEffect(() => {
+      const viewport = window.visualViewport;
+      if (!viewport) return undefined;
+      const update = () => {
+        // 손으로 확대한 화면은 줄어든 것이 자판 때문인지 알 수 없어 건드리지 않는다.
+        const open = isTypingField(document.activeElement)
+          && Math.abs(viewport.scale - 1) < 0.05
+          && document.documentElement.clientHeight - viewport.height > KEYBOARD_MIN_HEIGHT;
+        const next = open ? { height: Math.round(viewport.height), top: Math.round(viewport.pageTop) } : null;
+        setArea((current) => (current?.height === next?.height && current?.top === next?.top ? current : next));
+      };
+      viewport.addEventListener('resize', update);
+      viewport.addEventListener('scroll', update);
+      return () => {
+        viewport.removeEventListener('resize', update);
+        viewport.removeEventListener('scroll', update);
+      };
+    }, []);
+    return area;
+  }
+
+  // 화면이 줄면 쓰던 입력칸이 아래 버튼 뒤로 들어갈 수 있다. 목록 안에서만 조금 밀어 보이게 한다.
+  function revealTypingField(scale) {
+    const field = document.activeElement;
+    if (!isTypingField(field)) return;
+    for (let node = field.parentElement; node && !node.classList.contains('mw-stage-crop'); node = node.parentElement) {
+      if (!['auto', 'scroll'].includes(window.getComputedStyle(node).overflowY)) continue;
+      const box = node.getBoundingClientRect();
+      const target = field.getBoundingClientRect();
+      const gap = 12 * scale;
+      // 보내기 버튼이 입력칸과 함께 굴러가는 폼(이메일 로그인)은 둘 다 들어가면 버튼까지 보이게 한다.
+      const submit = node.contains(field.form) ? field.form.querySelector('[type="submit"]')?.getBoundingClientRect() : null;
+      if (submit && submit.bottom > box.bottom - gap && submit.bottom - target.top < box.height - gap * 2) {
+        node.scrollTop += (submit.bottom - box.bottom + gap) / scale;
+        return;
+      }
+      if (target.bottom > box.bottom - gap) node.scrollTop += (target.bottom - box.bottom + gap) / scale;
+      else if (target.top < box.top + gap) node.scrollTop -= (box.top + gap - target.top) / scale;
+      return;
+    }
+  }
+
   function MobileStage({ initial, initialScroll, capturePage = 1, bootstrapAuth, online }) {
     const shellRef = React.useRef(null);
     const [scale, setScale] = React.useState(1);
     const [logicalHeight, setLogicalHeight] = React.useState(852);
+    const visibleArea = useVisibleArea();
 
     React.useLayoutEffect(() => {
       const update = () => {
@@ -430,6 +498,10 @@
         window.removeEventListener('resize', update);
       };
     }, []);
+
+    React.useEffect(() => {
+      if (visibleArea) revealTypingField(scale);
+    }, [Boolean(visibleArea), logicalHeight]);
 
     React.useEffect(() => {
       if (initialScroll === 'top' && capturePage === 1) return undefined;
@@ -470,7 +542,11 @@
     }, [initialScroll, initial, capturePage]);
 
     return (
-      <main className="mw-letterbox" aria-label="모여트립 모바일 웹">
+      <main
+        className="mw-letterbox"
+        aria-label="모여트립 모바일 웹"
+        style={visibleArea ? { alignSelf: 'start', height: visibleArea.height, transform: `translateY(${visibleArea.top}px)` } : undefined}
+      >
         <div className="mw-device-shell" ref={shellRef}>
           <div className="mw-stage-scale" style={{ '--mw-scale': scale, '--mw-logical-h': `${logicalHeight}px` }}>
             <div className="mw-stage-crop">
@@ -480,7 +556,7 @@
                   오프라인이에요 · 저장된 화면만 볼 수 있어요
                 </div>
               )}
-              <div style={online ? undefined : { paddingTop: 36, '--mw-logical-h': `${Math.max(640, logicalHeight - 36)}px` }}>
+              <div style={online ? undefined : { paddingTop: 36, '--mw-logical-h': `${visibleArea ? logicalHeight - 36 : Math.max(640, logicalHeight - 36)}px` }}>
                 <window.PrototypePhone initial={initial} bootstrapAuth={bootstrapAuth}/>
               </div>
             </div>
