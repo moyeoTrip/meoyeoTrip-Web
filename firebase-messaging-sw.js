@@ -51,6 +51,10 @@ function pushTarget(data = {}) {
   if (PUSH_TRIP_DETAIL_TYPES.includes(type)) {
     return roomId ? { screen: 'detail', roomId } : { screen: 'meetings' };
   }
+  // 새 참가 신청은 48시간 안에 답해야 하는 일이라 모집 관리(승인 대기)를 바로 연다.
+  if (type === 'CHAT_ROOM_APPLICATION_RECEIVED') {
+    return roomId ? { screen: 'host-manage', roomId } : { screen: 'meetings' };
+  }
   if (type === 'FRIEND_REQUEST' || type === 'FRIEND_ACCEPTED') return { screen: 'friends' };
   // 강퇴 사유·피드 좋아요·안내는 알림 목록에서 그 줄을 눌러야 제 곳으로 간다.
   if (type === 'CHAT_ROOM_KICKED' || type === 'FEED_LIKE' || type === 'MARKETING') {
