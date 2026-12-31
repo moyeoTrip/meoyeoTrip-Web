@@ -128,7 +128,7 @@ const routes = [
 ];
 
 const expectedTexts = {
-  home: ["모여트립 in 경북", "이번 주말, 어디로 떠나볼까요?", "지금 떠나기 좋은 코스", "인기 코스 TOP 3", "로그인하면 모집 중인 모임을 볼 수 있어요."],
+  home: ["모여트립 in 경북", "이번 주말, 어디로 떠나 볼까요?", "지금 떠나기 좋은 코스", "인기 코스 TOP 3", "로그인하면 모집 중인 모임을 볼 수 있어요."],
   explore: ["탐색", "어디로 떠나고 싶나요?", "로그인하면 모집 중인 모임을 볼 수 있어요."],
   "explore-map": ["지도 탐색", "로그인하면 모집 중인 모임을 볼 수 있어요."],
   meetings: ["모임", "진행중", "확정", "종료", "로그인하면 모집 중인 모임을 볼 수 있어요."],
@@ -140,10 +140,10 @@ const expectedTexts = {
   "email-auth": ["이메일로 시작하기", "비밀번호", "비밀번호를 잊으셨나요?", "계속하기"],
   // 후보는 서버에서만 온다 — 받지 못하면 예시 닉네임 대신 오류 안내가 남는다
   nickname: ["프로필 설정", "어떤 친구로", "시작할까요?", "다른 이름 추천받기", "새 이름을 불러오지 못했어요."],
-  "profile-image": ["프로필 설정", "내 친구를 골라주세요", "새 후보 만들기", "이 친구로 시작하기"],
+  "profile-image": ["프로필 설정", "내 친구를 골라 주세요", "새 후보 만들기", "이 친구로 시작하기"],
   // 생년월일은 고르기 전까지 비어 있다 — 미리 채우면 사용자가 고르지 않은 날짜가 저장되고
   // 연령 확인이 무의미해진다. 진입 상태에서는 안내 문구가 보여야 한다.
-  "profile-basic": ["프로필 설정", "생년월일", "성별", "생년월일을 선택해주세요", "이전", "다음"],
+  "profile-basic": ["프로필 설정", "생년월일", "성별", "생년월일을 선택해 주세요", "이전", "다음"],
   "prof-4": ["프로필 설정", "7/8", "어떤 여행을 좋아하세요?", "여행 스타일", "관심 지역", "다음"],
   "profile-edit": ["프로필 수정", "여행 취향", "탭해서 바로 수정", "여행 스타일", "관심 지역"],
   "profile-taste-edit": ["여행 취향 편집", "여행 스타일과 관심 지역은 함께 저장돼요.", "취소", "저장"],
@@ -204,11 +204,11 @@ const expectedTexts = {
   // 17-4a · 17-4b — 인원수별 멘트 3단계 중 양 끝. 기본값(17-4)은 위 단체 사진 멘트다.
   "create-people-small": ["모집 만들기 (3/5)", "4명", "3 / 4명 · 최소 충족", "말 트기 좋은 작은 그룹이에요"],
   "create-people-large": ["모집 만들기 (3/5)", "10명", "3 / 10명 · 최소 충족", "9명 이상은 친목이 쉽지 않을 수 있어요"],
-  "create-detail": ["모집 만들기 (4/5)", "어떤 여행인지 알려주세요", "모집 이름 (채팅방 이름)", "신청 승인 방식", "이전", "다음"],
+  "create-detail": ["모집 만들기 (4/5)", "어떤 여행인지 알려 주세요", "모집 이름 (채팅방 이름)", "신청 승인 방식", "이전", "다음"],
   // 위경도 표시와 「근처 모집 추천」 안내는 **사용자 결정(2026-09-09)으로 화면에서 뺐다** —
   // 값은 그대로 저장돼 채팅방 지도 카드·길 찾기에 쓰인다(`screens-additions.jsx` 주석).
   // 네 표면 모두 지운 문구를 여기만 기대하고 있었다.
-  "create-meet": ["모집 만들기 (2/5)", "집합 장소 정하기", "검색하거나 지도의 핀을 움직여 정확한 위치를 알려주세요.", "상세 안내", "집합 시간", "이전", "이 위치로 지정"],
+  "create-meet": ["모집 만들기 (2/5)", "집합 장소 정하기", "검색하거나 지도의 핀을 움직여 정확한 위치를 알려 주세요.", "상세 안내", "집합 시간", "이전", "이 위치로 지정"],
   "create-summary": ["모집 만들기 (5/5)", "이대로 모집을 열까요?", "호스트 직접 코스", "여행이 확정되기 전까지", "이전", "모집 열기"],
   "create-summary-linked": ["모집 만들기 (5/5)", "이대로 모집을 열까요?", "등록된 코스", "경로(방문지·순서)는 수정할 수 없고", "이전", "모집 열기"],
   "course-edit": ["여행 경로", "마감 전까지 경로를 바꿀 수 있어요", "저장하고 멤버에게 알리기"],
@@ -230,7 +230,7 @@ const expectedTexts = {
   "search-results": ["코스", "모집", "로그인하면 모임을 검색할 수 있어요."],
   // ATTACH-COMPOSER-CANON §6 신설 화면 — 대상(방·친구·공지)이 정해져야 열리므로
   // 미로그인에서는 §2 정본 문구만 남는다. 08-H 만 세션 없이도 쓰는 화면이다.
-  "password-reset": ["비밀번호 재설정", "가입하신 이메일을 알려주세요", "재설정 링크 보내기"],
+  "password-reset": ["비밀번호 재설정", "가입하신 이메일을 알려 주세요", "재설정 링크 보내기"],
   "course-rating": ["코스 평가", "로그인하면 모집 중인 모임을 볼 수 있어요."],
   "trip-status": ["여행 확정하기", "로그인하면 모집 중인 모임을 볼 수 있어요."],
   "meeting-edit": ["집합 정보 수정", "로그인하면 모집 중인 모임을 볼 수 있어요."],
@@ -245,7 +245,7 @@ const expectedTexts = {
   "leave-member": ["이 모임에서", "나갈까요?", "나가기"],
   "account-providers": ["로그인 방식", "카카오", "Google", "이메일", "Apple"],
   friends: ["친구 관리", "로그인하면 모집 중인 모임을 볼 수 있어요."],
-  "trip-message": ["함께 걸어준 친구들에게", "한 줄 남겨볼까요?", "도감 카드"],
+  "trip-message": ["여행 마무리", "아직 함께 여행한 친구가 없어요.", "도감 보기"],
   // 30-2 는 **피드 전용 실제 접수**다 (정본 REPORT-CANON §2). 사유 6종을 서버에서 받고
   // 대상 피드가 정해져야 열리므로, 미로그인에서는 §2 정본 문구만 남는다 —
   // 예전 기대값(신고하기·차단)은 하드코딩 사유와 차단 전용 시트의 잔재였다.
@@ -511,7 +511,7 @@ async function staticTests() {
   ], "설정 약관 화면에 하드코딩 사본이 없다");
   // 제목 문자열로 약관을 찾지 않는다 — 그게 처리방침 자리에 가입 동의서를 열던 원인이다 (QA BE-03).
   assertIncludes(api, [
-    "termLatest: (code) => request(`/api/v1/terms/latest/${code}`, { authenticated: false })",
+    "termLatest: (code) => request(apiPath`/api/v1/terms/latest/${code}`, { authenticated: false })",
   ], "약관은 종류(code)로 현재 판본을 받는다");
   // 모집 이름·소개글·참가비는 사용자가 채우는 빈 폼이다 — 값을 미리 넣어 두면 목데이터다.
   assertIncludes(additions2, [
@@ -609,9 +609,10 @@ async function staticTests() {
     "호스트가 모임을 나가면 다른 멤버에게 권한을 넘기지 않고 모임이 즉시 종료됩니다",
   ], "changeLog01 README policy");
   assertIncludes(cachedImage, [
-    "moyeo-images-v1",
+    "moyeo-images-v2",
     "MOYEO_IMAGE_MAX_ATTEMPTS = 3",
-    "moyeoImageFileName",
+    "moyeoImageKey",
+    "clear: clearMoyeoImages",
     "cache.match",
     "cache.put",
     "force-cache",
@@ -715,6 +716,25 @@ async function staticTests() {
     "sampleDetail",
     "usesDeterministicSamples",
   ], "tourism API client has no samples");
+
+  // 집합 장소는 고르기 전(지도 첫 중심)에는 저장되지 않는다.
+  assertIncludes(additions, [
+    "const canConfirm = placeChosen && editStatus === 'ready';",
+    "if (!canConfirm) return;",
+    "disabled={saving || !canConfirm} testId=\"meeting-confirm\"",
+    "meeting-confirm-reason",
+  ], "meeting point must be chosen before saving");
+  // 설정 이름은 사용자가 읽는 오류 문구에 나오지 않는다.
+  assertExcludes(`${authApi}\n${shared}\n${tourismApi}`, [
+    "Firebase Console에서",
+    "Firebase 승인 도메인",
+    "Firebase 인증 SDK를",
+    "Firebase Web 앱 설정",
+    "Firebase Messaging 설정",
+    "카카오 JavaScript 키 설정",
+    "HTTPS 환경에서만",
+    "응답 형식을 확인할 수 없어요",
+  ], "user-facing errors have no developer wording");
   assertIncludes(additions4, [
     "window.MoyeoTourism.list({ keyword, contentTypeId: typeFilter, size: 30 })",
     "window.MoyeoTourism.detail(selectedId)",
@@ -728,8 +748,8 @@ async function staticTests() {
   ], "live tourism screens");
   // 17-1a·17-1b 는 표본 폴백 없이 빈 상태로 끝낸다.
   assertExcludes(additions4, [
-    "예시 장소를 대신 보여드려요",
-    "예시 상세를 대신 보여드려요",
+    "예시 장소를 대신 보여 드려요",
+    "예시 상세를 대신 보여 드려요",
     "MoyeoTourism.samplePlaces",
     "MoyeoTourism.sampleDetail",
     "usesDeterministicSamples",
@@ -881,6 +901,15 @@ async function staticTests() {
     "const REGIONS = [",
     "React.useState(['자연', '사진'])",
   ], "28 취향 편집에 목 후보·목 선택이 없다");
+  // 로그아웃·만료 뒤 로그인에는 가입 진행 표시(4/8)를 두지 않는다.
+  assertIncludes(extra, ["returningLogin(nav.stack)", "!== 'onboarding'"], "08 재로그인에는 진행 표시가 없다");
+  // K-04 생년월일·성별은 한 번 정하면 잠긴다. K-17 확정된 모임의 집합 장소는 참가자에게만.
+  assertIncludes(extra2, ["profile-edit-locked-hint"], "28 은 생년월일·성별이 잠긴 까닭을 알린다");
+  // 변경 기록 32 — 닉네임·캐릭터는 공개 프로필에, 비공개 정보에는 생년월일·성별만.
+  const profileOrder = [">공개 프로필</div>", 'label="닉네임"', 'label="캐릭터"', ">자기소개</div>", ">여행 취향</div>", ">비공개 정보</div>", 'label="생년월일"', 'label="성별"', "생년월일과 성별은 공개 프로필에 표시되지 않아요."]
+    .map((text) => extra2.indexOf(text));
+  assert.ok(profileOrder.every((at, index) => at > (profileOrder[index - 1] ?? -1)), `28 의 항목 순서 ${profileOrder}`);
+  assertIncludes(refined, ["room.detailHidden ?", "참가자에게만 공개돼요"], "11 은 가려진 집합 장소를 빈칸으로 두지 않는다");
   // 24 피드 글쓰기 — 제목·내용이 **둘 다** 비면 막는다 (2026-09-14 결정 ⑧).
   // 하나만 채우면 그대로 게시된다: 둘 중 하나를 필수로 만들면 안 된다.
   assertIncludes(extra2, [
@@ -899,7 +928,7 @@ async function staticTests() {
     // 문의 문구는 "고객센터로 이어져요" 에서 바뀌었다 — 고객센터가 없는 개념이라
     // GitHub 이슈·이메일 두 갈래로 갈랐다(screens-extra2 infoDialogs.contact).
     // 이 단언이 옛 문구에 남아 있어 화면 쪽 결정과 어긋나 있었다.
-    "버그 제보나 기능 제안은 GitHub 이슈로, 그 밖의 문의는 이메일로 보내주세요.",
+    "버그 제보나 기능 제안은 GitHub 이슈로, 그 밖의 문의는 이메일로 보내 주세요.",
     "스토어 평가로 이동하기 전, 모여트립 사용 경험을 한 번 더 확인해요.",
     "window.cycleMoyeoThemeMode",
   ], "29 settings client-only rows");
@@ -956,7 +985,7 @@ async function staticTests() {
   assertIncludes(refined, [
     // roomId·mine·onReport 는 정산 카드의 신고 진입점이 쓴다 (2026-09-14).
     // 21 견본 화면은 그 셋을 넘기지 않아 기본값으로 신고 버튼이 그려지지 않는다.
-    "function SpecialMessageCard({ message, voting = false, onVote = null, roomId = null, mine = false, onReport = null })",
+    "function SpecialMessageCard({ message, voting = false, onVote = null, roomId = null, mine = false, onReport = null, onPhotoReady = null })",
     "function SystemMessageNote({ message, style })",
     "function isSpecialMessageCard(message)",
     "  SpecialMessageCard,",
@@ -1027,7 +1056,7 @@ async function staticTests() {
     "MoyeoApi.createRoomNotice(roomId, content, pinned)",
     // 20-2b 는 30개를 받는다 — 앱 둘과 같은 크기다. 예전에는 20개였고, 검색어가 비면
     // 아예 부르지 않아 웹만 빈 화면으로 찍혔다 (사용자 지적 2026-09-09).
-    "MoyeoTourism.list({ keyword, size: 30 })",
+    "MoyeoTourism.list({ keyword, size: 30, includeTransport: true })",
     "MoyeoApi.searchCourses(keyword)",
   ], "20-2a~20-2f · 12-1 은 서버 엔드포인트만 쓴다");
   // R4 정산은 송금이 아니다 · R5 투표는 2~5개 · 익명 기본
@@ -1058,7 +1087,7 @@ async function staticTests() {
   assertIncludes(additions, [
     "고정 {serverPinned.length}</div>",
     "상단 고정은 하나만 둘 수 있어요",
-    "가장 최근 하나만 고정으로 보여줘요",
+    "가장 최근 하나만 고정으로 보여 줘요",
     "const serverPinned = pinnedSorted.slice(0, 1);",
   ], "20-3 머리글·안내는 고정 1개 기준");
   assertExcludes(additions, ["고정 {serverPinned.length} / 최대 1"], "20-3 머리글에 `/ 최대 1` 같은 모순 표기를 남기지 않는다");
@@ -1216,8 +1245,8 @@ async function staticTests() {
   // 확정·취소된 모집은 서버가 집합 정보 수정을 막는다. 취소된 모집에는 앞으로의 처리 안내도 적지 않는다.
   assertIncludes(extra, [
     'data-testid="host-meeting-edit" disabled={!recruiting}',
-    "{autoRejects && <div style={{ fontSize: 11, color: T.text500 }}>48시간 후 자동 거절</div>}",
-    "{waitlist.length > 0 && !cancelled && ",
+    "{canDecide && <div style={{ fontSize: 11, color: T.text500 }}>48시간 후 자동 거절</div>}",
+    "{waitlist.length > 0 && canDecide && ",
   ], "18 모집 관리의 취소·확정 상태");
   // 20-1c — "이 모임만" 이라고 써놓고 전역 방해금지(29-2)로 보내면 안 된다.
   assertIncludes(additions2, ["label=\"알림 설정\" sub=\"이 모임의 알림만 끄기\" onClick={() => nav.go('room-notif')}"], "20-1c 이 모임 알림");
@@ -1263,7 +1292,7 @@ async function staticTests() {
   // ── 23 · 23-1 피드 댓글 · 커서 페이지네이션 (2026-09-02 서버 변경) ──
   // 응답이 배열에서 `{comments, nextId}` 로 바뀌었다 — 배열로 다루면 댓글이 0건으로 보인다.
   assertIncludes(api, [
-    "feedComments: (feedId, { beforeCommentId, limit } = {}) => request(`/api/v1/feeds/${feedId}/comments${query({ beforeCommentId, limit })}`)",
+    "feedComments: (feedId, { beforeCommentId, limit } = {}) => request(apiPath`/api/v1/feeds/${feedId}/comments` + query({ beforeCommentId, limit }))",
   ], "댓글 조회는 feeds 와 같은 방식으로 커서를 넘긴다");
   assert.ok(
     !/feedComments\(feedId\)\s*\n?\s*\.then\(\(result\) => \{ if \(Array\.isArray\(result\)\)/.test(additions3),
@@ -1278,7 +1307,7 @@ async function staticTests() {
     "feed-detail-comment-preview",
     "댓글 {feed.commentCount}개 전체 보기 →",
     "feed-comments-open",
-    "첫 댓글을 남겨보세요.",
+    "첫 댓글을 남겨 보세요.",
     "답글 {hiddenReplies}개 더 보기",
     "replies.slice(0, FEED_DETAIL_REPLY_PREVIEW)",
   ], "23 피드 상세 · 최상위 3건 + 대댓글 2건 + 아래쪽 진입 줄 하나");
@@ -1318,8 +1347,8 @@ async function staticTests() {
     "정산 카드 경로만 다른 문장을 쓰던 자리가 되돌아오면 안 된다 (40921 은 '이미 신고한 사용자예요.')",
   );
   assert.ok(
-    !refined.includes("신고를 접수하지 못했어요. 잠시 후 다시 시도해주세요.")
-      && !additions2.includes("신고를 접수하지 못했어요. 잠시 후 다시 시도해주세요."),
+    !refined.includes("신고를 접수하지 못했어요. 잠시 후 다시 시도해 주세요.")
+      && !additions2.includes("신고를 접수하지 못했어요. 잠시 후 다시 시도해 주세요."),
     "실패 기본 문구는 한 문장이다 (정본 §발견된 어긋남)",
   );
   assertIncludes(additions2, [
@@ -1354,7 +1383,7 @@ async function staticTests() {
   // 21번째 모집부터 볼 방법이 없던 자리다. 커서는 직전 페이지 마지막 roomId 이고,
   // 받은 개수가 limit 보다 적으면 마지막 페이지다.
   assertIncludes(api, [
-    "searchRooms: ({ keyword, cursor, limit } = {}) => request(`/api/v1/chat-rooms/search${query({ keyword, cursor, limit })}`)",
+    "searchRooms: ({ keyword, cursor, limit } = {}) => request('/api/v1/chat-rooms/search' + query({ keyword, cursor, limit }))",
   ], "검색 API 가 커서를 받는다");
   assertIncludes(refined, [
     "const EXPLORE_PAGE_SIZE = 20;",
@@ -1381,7 +1410,7 @@ async function staticTests() {
   assertIncludes(additions3, [
     "window.useTabData('my.rooms', () => window.MoyeoApi.myRooms()",
     "참여 중인 여행이 ",
-    "탈퇴하면 동행자들에게 갑자기 빈자리가 생겨요. 나가기 처리를 먼저 해주세요.",
+    "탈퇴하면 동행자들에게 갑자기 빈자리가 생겨요. 나가기 처리를 먼저 해 주세요.",
     "account-delete-joined-trips",
   ], "29-3 계정 탈퇴 · 참여 중인 여행 경고");
   assert.ok(
@@ -1442,7 +1471,8 @@ async function staticTests() {
   ], "letterbox sizing");
   assert.ok(!mobileApp.includes("mw-theme-button"), "production web should not render the visual QA theme button");
   assertIncludes(observability, [
-    "@sentry/browser@10.69.0",
+    "browser.sentry-cdn.com/10.69.0/",
+    "script.integrity = 'sha384-",
     "if (!dsn) return",
     "sendDefaultPii: false",
     "tracesSampleRate",
@@ -1528,14 +1558,14 @@ async function staticTests() {
   ], "README");
 
   assertIncludes(standaloneWorkflow, [
-    "actions/checkout@v6",
-    "actions/setup-node@v6",
     "node-version: 24",
-    "actions/configure-pages@v6",
-    "actions/upload-pages-artifact@v5",
-    "actions/deploy-pages@v5",
-    "path: .",
+    "node scripts/build-pages.mjs",
+    "path: dist",
   ], "Standalone Pages workflow");
+  // 배포 도구는 이름표가 아니라 커밋으로 고정한다 (보안 검수 K-32).
+  for (const [, version] of standaloneWorkflow.matchAll(/uses: [\w/-]+@(\S+)/g)) assert.match(version, /^[0-9a-f]{40}$/);
+  // 다른 곳에서 받아 오는 스크립트는 모두 지문이 있어야 한다 (보안 검수 K-28).
+  for (const [tag] of html.matchAll(/<script src="https:[^>]*>/g)) assert.match(tag, /integrity="sha384-/, tag);
 
   for (const asset of requiredAssets) {
     const info = await stat(path.join(root, "assets", asset));
@@ -1628,6 +1658,11 @@ async function pushContractTests() {
 
   const ready = createPushWindow();
   assert.equal((await ready.window.MoyeoPush.capability()).status, "prompt");
+  // 새 참가 신청은 모집 관리(승인 대기)로 간다. 서비스 워커도 같은 규칙을 쓴다.
+  const received = ready.window.MoyeoPush.pushTarget({ notificationType: "CHAT_ROOM_APPLICATION_RECEIVED", chatRoomId: "442", referenceId: "7001" });
+  assert.equal(received.screen, "host-manage");
+  assert.equal(received.roomId, "442");
+  assert.match(await read("firebase-messaging-sw.js"), /CHAT_ROOM_APPLICATION_RECEIVED'\) \{\s+return roomId \? \{ screen: 'host-manage', roomId \}/);
   assert.equal(await ready.window.MoyeoPush.currentToken({ requestPermission: true }), "web-fcm-token");
   assert.equal(ready.registrations.length, 1);
   const workerUrl = new URL(ready.registrations[0].url);
@@ -1733,6 +1768,16 @@ async function tourismContractTests() {
   const noTotal = await tourism.list();
   assert.equal(noTotal.totalElements, 1);
   assert.equal(requests[2].url, "https://api.example.test/api/v1/tourism-contents");
+
+  // 우리 서버가 넣은 경북 역·터미널(90)은 관광지로 부르지 않는다. 사진과 주소가 없을 수 있다.
+  responses.push({ items: [{ contentId: 9000000016, contentTypeId: 90, title: "안강역", address1: null, thumbnail: null, latitude: 35.97, longitude: 129.23 }] });
+  const station = (await tourism.list({ keyword: "안강" })).items[0];
+  assert.deepEqual([station.type, station.address, station.thumbnailUrl], ["transport", "", ""]);
+  requests.pop();
+  // 역·터미널은 만날 곳을 고르는 화면에서 켤 때만 청한다.
+  responses.push({ items: [] });
+  await tourism.list({ keyword: "안강", includeTransport: true });
+  assert.ok(requests.pop().url.endsWith("&includeTransport=true"));
 
   responses.push({ items: "not-an-array" });
   await assert.rejects(() => tourism.list(), (error) => error.code === "SCHEMA_MISMATCH");
@@ -1982,6 +2027,29 @@ async function moyeoApiContractTests() {
   });
   const api = window.MoyeoApi;
 
+  // 주소의 번호는 숫자만 받는다 (보안 검수 K-25). 고른 방이 있으면 그 뒤로 주소 값은 쓰지 않는다.
+  window.location = { search: "?roomId=442%2F..%2Fother&feedId=12a&courseId=&memberId=-1&userId=7&noticeId=1%0A" };
+  assert.equal(api.selectedRoomId(), null);
+  assert.equal(api.selectedFeedId(), null);
+  assert.equal(api.selectedCourseId(), null);
+  assert.equal(api.selectedMemberId(), null);
+  assert.equal(api.selectedNoticeId(), null);
+  assert.equal(api.selectedUserId(), "7");
+  window.location = { search: "?roomId=442" };
+  assert.equal(api.selectedRoomId(), "442");
+  api.selectRoom(21);
+  assert.equal(api.selectedRoomId(), "21");
+  api.selectRoom(null);
+  assert.equal(api.selectedRoomId(), null);
+  window.location = { search: "" };
+  // 경로를 바꾸는 글자가 섞인 값은 어떤 API 에서도 서버로 나가지 않는다.
+  for (const bad of ["1/2", "..", "1?x", "1#x", "1%2F2", "", " 1", "1\n"]) {
+    await assert.rejects(() => api.leaveRoom(bad));
+    await assert.rejects(() => api.feedComments(bad, { limit: 1 }));
+    await assert.rejects(() => api.kickRoomMember(21, bad, "x"));
+  }
+  assert.equal(requests.length, 0);
+
   // 9필드 파싱 — 배열 응답이 그대로 오고 항목마다 정규화된다.
   const rooms = await api.searchRooms({ keyword: "안동" });
   assert.equal(requests[0].path, "/api/v1/chat-rooms/search?keyword=%EC%95%88%EB%8F%99");
@@ -2019,6 +2087,26 @@ async function moyeoApiContractTests() {
   assert.equal(api.roomTripEnded({ startDate: "2026-12-24", endDate: "2026-12-25" }, christmas), false);
   assert.equal(api.roomTripEnded({ startDate: "2026-12-23", endDate: "2026-12-24" }, christmas), true);
   assert.equal(api.roomTripEnded(null, christmas), false);
+  // 끝난 여행에서 나간 호스트는 hostId 에 남아도 참여 상태가 NONE 이다 — 관리 버튼을 주지 않는다.
+  assert.equal(api.isRoomHost({ hostId: 7, myParticipationStatus: "HOST" }, "7"), true);
+  assert.equal(api.isRoomHost({ hostId: 7 }, "7"), true, "참여 상태를 주지 않는 옛 응답");
+  assert.equal(api.isRoomHost({ hostId: 7, myParticipationStatus: "NONE" }, "7"), false);
+  assert.equal(api.isRoomHost({ hostId: 7, myParticipationStatus: "JOINED" }, "9"), false);
+  assert.equal(api.isRoomHost({ hostId: null }, null), false);
+  // 끝난 여행은 호스트가 나가도 그대로 남는다. 서버가 ended 를 주지 않으면 호스트에게는 지금 문구를 지킨다.
+  const finishedTrip = { status: "CONFIRMED", startDate: "2020-05-25", endDate: null };
+  assert.equal(api.leavesFinishedTrip({ ...finishedTrip, ended: true }, true), true);
+  assert.equal(api.leavesFinishedTrip({ ...finishedTrip, ended: false }, true), false);
+  assert.equal(api.leavesFinishedTrip(finishedTrip, true), false);
+  assert.equal(api.leavesFinishedTrip(finishedTrip, false), true);
+  assert.equal(api.leavesFinishedTrip({ ...finishedTrip, status: "CANCELLED", ended: true }, true), false);
+  assert.equal(api.leavesFinishedTrip(null, true), false);
+  // 당일치기는 종료 시각에 끝난다. 날짜로는 알 수 없으니 서버가 준 값을 그대로 따른다 (QA A-68).
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-25", endDate: null, ended: true }, christmas), true);
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-24", endDate: null, ended: false }, christmas), false);
+  // 여행 날짜는 한국 날짜다. 세계시로 25일 15시면 한국은 이미 26일이다.
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-25", endDate: null }, new Date("2026-12-25T15:00:00Z")), true);
+  assert.equal(api.roomTripEnded({ startDate: "2026-12-25", endDate: null }, new Date("2026-12-25T14:59:59Z")), false);
   // 신청하고 기다리는 사람에게도 canApply 는 false 다 — 「신청 불가」가 아니라 내 신청 상태를 보여 준다 (QA A-46).
   const openRoom = { status: "RECRUITING", startDate: "2027-01-10", canApply: false, myParticipationStatus: "NONE" };
   assert.equal(api.roomMyApplication({ ...openRoom, myParticipationStatus: "APPLIED" }).label, "승인 대기");
@@ -2051,6 +2139,62 @@ async function moyeoApiContractTests() {
   assert.equal(api.meetingText(rooms[2]), "");
   // 구분자는 안드로이드·iOS 와 같은 " · " 다.
   assert.equal(api.meetingText(rooms[0]), "08:30 · 안동역 1번 출구 앞");
+
+  // 모집을 만든 뒤 뒤로 가면 만들기 화면이 남지 않는다 (QA A-65). 화면 이동 함수만 떼어 돌린다.
+  const leaveFlow = vm.runInNewContext(`(${/function leaveFlow[\s\S]*?\n  \}/.exec(await read("src/prototype.jsx"))[0]})`);
+  const leaveCreate = (...stack) => leaveFlow(stack, ["create-", "custom-course"], ["place-search", "place-detail"]).join();
+  assert.equal(leaveCreate("home", "create-review", "custom-course", "create-schedule", "create-summary"), "home");
+  assert.equal(leaveCreate("home", "create-review", "custom-course", "place-detail", "custom-course", "create-summary"), "home");
+  assert.equal(leaveCreate("home", "explore", "place-detail", "custom-course", "create-summary"), "home,explore,place-detail");
+  assert.equal(leaveCreate("create-review", "create-summary"), "create-review");
+  assert.equal(leaveFlow(["feed", "feed-write-1", "feed-write-2"], "feed-write-").join(), "feed");
+
+  // 끝낸 화면만 닫고 보던 화면으로 돌아간다. 같은 화면을 또 쌓으면 뒤로 갔을 때 끝낸 화면이 다시 열린다 (QA A-100).
+  const closeFlow = vm.runInNewContext(`(${/function closeFlow[\s\S]*?\n  \}/.exec(await read("src/prototype.jsx"))[0]})`, { leaveFlow });
+  const CHAT = ["home", "chat-list", "chat"];
+  assert.deepEqual([...closeFlow([...CHAT, "message-delete"], "message-delete", "chat")], CHAT, "글을 지우면 뒤로 가기 한 번에 목록이다");
+  for (const left of [CHAT, [...CHAT, "chat-menu"]]) {
+    assert.equal(closeFlow(left, "message-delete", "chat"), left, "답을 기다리는 사이 떠났으면 보던 화면을 그대로 둔다");
+  }
+  const editDelete = await read("src/screens-edit-delete.jsx");
+  assert.ok(editDelete.includes("nav.go('chat', { closeFlow: 'message-delete' })"), "글을 지우면 삭제 화면을 닫고 방으로 돌아간다");
+
+  // 지울 글은 고른 그 글뿐이다. 못 찾으면 다른 글을 대신 고르지 않는다 (QA A-100).
+  const { myUserId, roomMessages } = api;
+  api.myUserId = () => "7";
+  let roomLog = [];
+  api.roomMessages = async (_roomId, { beforeMessageId = Infinity, limit = 50 }) => ({ messages: roomLog.filter((item) => item.messageId < beforeMessageId).slice(-limit) });
+  roomLog = Array.from({ length: 120 }, (_, index) => ({ messageId: index + 1, senderId: index % 2 ? 7 : 2, type: "TEXT", content: `글 ${index + 1}` }));
+  assert.equal((await api.ownRoomMessage(442, 4))?.messageId, 4, "최근 50건 밖의 옛 글도 그 글이 열린다");
+  assert.equal(await api.ownRoomMessage(442, 5), null, "남의 글");
+  assert.equal(await api.ownRoomMessage(442, 999), null, "없는 글이면 최근 글을 대신 주지 않는다");
+  roomLog[3].content = "삭제된 메시지입니다";
+  assert.equal(await api.ownRoomMessage(442, 4), null, "이미 지운 글");
+  roomLog[5].type = "SYSTEM";
+  assert.equal(await api.ownRoomMessage(442, 6), null, "안내 글");
+  Object.assign(api, { myUserId, roomMessages });
+
+  // 여행 당일 진행 상황 (QA A-60 · A-61). 집합 전에는 코스 시각이 지났어도 시작한 곳이 없다.
+  const tripRoom = { meetingDateTime: "2026-12-27T09:50:00", meetingDetails: "대전사 안내판 앞" };
+  const tripRoadmap = (...states) => ({
+    places: states.map((progress, index) => ({
+      title: ["대전사", "용추폭포", "주산지"][index],
+      scheduledAt: `2026-12-27T${["09:00", "10:30", "14:00"][index]}:00`, progress,
+    })),
+  });
+  const tripAt = (time, ...states) => api.tripDayProgress(tripRoadmap(...states), tripRoom, new Date(`2026-12-27T${time}:00`));
+  for (const [time, first] of [["08:03", "UPCOMING"], ["09:10", "CURRENT"]]) {
+    const before = tripAt(time, first, "UPCOMING", "UPCOMING");
+    assert.equal(before.headline, "방문지 0/3");
+    assert.equal(before.steps.join(), "UPCOMING,UPCOMING,UPCOMING");
+    assert.equal(before.nextText, "09:50 집합 · 대전사 안내판 앞");
+  }
+  assert.equal(tripAt("09:50", "CURRENT", "UPCOMING", "UPCOMING").headline, "현재 방문지 1/3 · 대전사");
+  const during = tripAt("11:00", "COMPLETED", "CURRENT", "UPCOMING");
+  assert.equal(during.countText, "방문지 2/3");
+  assert.equal(during.nextText, "14:00 주산지");
+  assert.equal(tripAt("09:55", "UPCOMING", "UPCOMING").headline, "방문지 0/2");
+  assert.equal(tripAt("15:00", "COMPLETED", "CURRENT").nextText, null);
   assert.equal(rooms[1].recruitmentDDay, 0, "D-0 은 null 이 아니다");
 
   // 좌표가 한쪽만 있으면 마커에서 제외한다.
@@ -2314,6 +2458,15 @@ async function moyeoApiContractTests() {
   assert.equal(typeof api.courseTags, "function", "코스 태그 목록(표시용)은 남는다");
 }
 
+// API 경로에 값을 끼우는 곳은 모두 `apiPath` 를 지난다 (보안 검수 K-25).
+async function apiPathCoverageTests() {
+  const source = await read("src/moyeo-api.js");
+  const unchecked = [...source.matchAll(/`\/api\/[^`]*\$\{[^`]*`/g)]
+    .filter(({ index }) => !source.slice(0, index).endsWith("apiPath"))
+    .map(([text]) => text);
+  assert.deepEqual(unchecked, []);
+}
+
 async function authContractTests() {
   const source = await read("src/auth-api.jsx");
   const makeStorage = () => {
@@ -2323,10 +2476,11 @@ async function authContractTests() {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
       removeItem: (key) => values.delete(key),
+      key: (index) => [...values.keys()][index] ?? null,
+      get length() { return values.size; },
     };
   };
-  const createWindow = ({ search = "", fetchImpl = fetch, mock = false, captureSession } = {}) => {
-    const localStorage = makeStorage();
+  const createWindow = ({ search = "", fetchImpl = fetch, mock = false, captureSession, localStorage = makeStorage() } = {}) => {
     const sessionStorage = makeStorage();
     // 가입 게이트(409)는 라우터가 React 컨텍스트라 이벤트로 올라온다 —
     // 최소한의 이벤트 타깃만 흉내내어 어디로 보내는지 확인한다.
@@ -2702,15 +2856,48 @@ async function authContractTests() {
   assert.equal(expiredRoute.sessionExpired, true, "호출부가 배너를 띄우지 않도록 만료를 따로 알린다");
   assert.equal(expiredStartup.MoyeoAuth.getSession(), null, "만료된 세션은 지운다");
 
+  // 서버가 끊은 로그인이 남아 있던 Firebase 로그인으로 되살아나지 않는다 (보안 검수 K-29).
+  const kicked = createWindow({ fetchImpl: async (url) => refreshRejected(url) });
+  kicked.localStorage.setItem("moyeo.auth.session", deadSession);
+  kicked.MOYEO_FIREBASE_CONFIG = { apiKey: "k", appId: "a" };
+  const firebaseUser = {
+    currentUser: { providerData: [], getIdToken: async () => "firebase-id" },
+    signOut: async () => { firebaseUser.currentUser = null; },
+    getRedirectResult: async () => null,
+    onAuthStateChanged: (next) => { setTimeout(next); return () => {}; },
+  };
+  kicked.firebase = { apps: [{}], auth: () => firebaseUser };
+  assert.equal((await kicked.MoyeoAuth.restoreAuthState()).route, "login");
+  assert.equal(firebaseUser.currentUser, null, "Firebase 로그인도 지운다");
+
+  // 로그아웃을 서버에도 알리고, 새 API 가 아직 없어도(404) 로그아웃은 된다 (보안 검수 K-08).
+  const logoutCalls = [];
+  const signedOut = createWindow({ fetchImpl: async (url, init) => {
+    logoutCalls.push([init?.method, new URL(url).pathname, init?.body]);
+    return new Response("{}", { status: 404, headers: { "Content-Type": "application/json" } });
+  } });
+  signedOut.localStorage.setItem("moyeo.auth.session", deadSession);
+  await signedOut.MoyeoAuth.signOut();
+  assert.deepEqual(logoutCalls.at(-1), ["POST", "/api/v1/auth/logout", JSON.stringify({ refreshToken: "dead" })]);
+  assert.equal(signedOut.MoyeoAuth.getSession(), null, "서버가 실패해도 로그아웃된다");
+
   // 서버 원문(`유효하지 않은 RefreshToken 입니다.`)이 사용자 문구로 새지 않는다.
   const expiredRequest = createWindow({ fetchImpl: async (url) => refreshRejected(url) });
   expiredRequest.localStorage.setItem("moyeo.auth.session", deadSession);
+  // 만료로 끊길 때도 불러온 목록과 고른 값이 다음 사람에게 남지 않는다 (보안 검수 K-30).
+  let tabCacheCleared = 0;
+  expiredRequest.MoyeoTabCache = { clear: () => { tabCacheCleared += 1; } };
+  expiredRequest.sessionStorage.setItem("moyeo.selectedFriend", "{}");
+  expiredRequest.sessionStorage.setItem("moyeo.roomDraft", "{}");
+  expiredRequest.sessionStorage.setItem("moyeo.auth.pending-redirect", "kakao");
   const expiredFailure = await expiredRequest.MoyeoAuth
     .request("/api/v1/chat-rooms/my", { authenticated: true })
     .then(() => null, (error) => error);
   assert.ok(expiredFailure, "만료된 세션의 요청은 실패한다");
   assert.equal(expiredFailure.sessionExpired, true);
   assert.equal(expiredFailure.code, "SESSION_EXPIRED");
+  assert.equal(tabCacheCleared, 1, "만료 때 탭 보관소를 비운다");
+  assert.deepEqual([...expiredRequest.sessionStorage.values.keys()], ["moyeo.auth.pending-redirect"], "고른 값은 지우고 로그인 진행 값만 남긴다");
   assert.equal(expiredFailure.message, "로그인이 필요해요.");
   assert.ok(!expiredFailure.message.includes("RefreshToken"), "서버 원문을 사용자 문구로 쓰지 않는다 (R4)");
 
@@ -2727,6 +2914,246 @@ async function authContractTests() {
   assert.ok(flakyFailure, "5xx 는 그대로 실패다");
   assert.equal(flakyFailure.sessionExpired, undefined, "서버가 죽은 것은 세션 만료가 아니다");
   assert.equal(flakyServer.MoyeoAuth.getSession().refreshToken, "dead", "잠깐의 서버 장애로 로그아웃시키지 않는다");
+
+  // ── 재발급을 기다리는 사이 로그인이 바뀌면 늦은 답은 버린다 (코드 리뷰 08) ──
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const loginAs = (userId, mark) => ({
+    accessToken: `h.${Buffer.from(JSON.stringify({ userId, mark })).toString("base64url")}.s`,
+    refreshToken: `refresh-${mark}`,
+    signupState: "SIGNUP_COMPLETE",
+  });
+  const SESSION = "moyeo.auth.session";
+  // access 가 fresh 목록에 있어야 200 을 주고, 재발급의 답은 손으로 늦춘다.
+  const makeServer = (...fresh) => {
+    const server = { refreshes: [], served: [] };
+    server.fetch = (url, options = {}) => {
+      if (String(url).endsWith("/auth/refresh")) {
+        return new Promise((resolve) => server.refreshes.push({ body: JSON.parse(options.body), answer: (status, body) => resolve(json(status, body)) }));
+      }
+      const token = options.headers.Authorization?.slice(7);
+      if (!fresh.some((item) => item.accessToken === token)) return Promise.resolve(json(401, { code: 40100 }));
+      server.served.push(token);
+      return Promise.resolve(json(200, { ok: true }));
+    };
+    return server;
+  };
+  const settle = () => new Promise((resolve) => { setTimeout(resolve, 5); });
+  const outcome = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
+  const old = loginAs("1", "old");
+  for (const [status, body] of [[400, { code: 40001 }], [200, loginAs("1", "late")]]) {
+    for (const newer of [loginAs("2", "other"), loginAs("1", "again"), null]) {
+      const server = makeServer(...(newer ? [newer] : []));
+      const tab = createWindow({ fetchImpl: server.fetch });
+      let identityCleared = 0;
+      tab.MOYEO_FIREBASE_CONFIG = { apiKey: "k", appId: "a" };
+      tab.firebase = { apps: [{}], auth: () => ({ signOut: async () => { identityCleared += 1; } }) };
+      tab.localStorage.setItem(SESSION, JSON.stringify(old));
+      const pending = outcome(tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true }));
+      await settle();
+      // 다른 탭에서 새로 로그인했거나 로그아웃했다.
+      if (newer) tab.localStorage.setItem(SESSION, JSON.stringify(newer));
+      else tab.localStorage.removeItem(SESSION);
+      server.refreshes[0].answer(status, body);
+      const result = await pending;
+      const label = `늦은 ${status}, ${newer?.refreshToken || "로그아웃"}`;
+      assert.equal(tab.localStorage.getItem(SESSION), newer && JSON.stringify(newer), `${label}: 지금 로그인을 건드리지 않는다`);
+      assert.equal(identityCleared, 0, `${label}: Firebase 로그인도 그대로다`);
+      // 같은 사람이면 새 로그인으로 이어 가고, 다른 사람의 이름으로는 다시 보내지 않는다.
+      if (newer?.refreshToken === "refresh-again") assert.deepEqual(server.served, [newer.accessToken]);
+      else {
+        assert.equal(result.error?.sessionExpired, true, label);
+        assert.deepEqual(server.served, [], `${label}: 앞사람의 요청을 보내지 않는다`);
+      }
+    }
+  }
+
+  // 두 탭이 함께 재발급해도 둘 다 이어지고 로그인이 남는다.
+  for (const second of [[200, loginAs("1", "b")], [400, { code: 40001 }]]) {
+    const first = loginAs("1", "a");
+    const server = makeServer(first);
+    const tabA = createWindow({ fetchImpl: server.fetch });
+    const tabB = createWindow({ fetchImpl: server.fetch, localStorage: tabA.localStorage });
+    tabA.localStorage.setItem(SESSION, JSON.stringify(old));
+    const both = [tabA, tabB].map((tab) => tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true }));
+    await settle();
+    assert.equal(server.refreshes.length, 2);
+    server.refreshes[0].answer(200, first);
+    await settle();
+    server.refreshes[1].answer(...second);
+    await Promise.all(both);
+    assert.equal(tabB.MoyeoAuth.getSession().refreshToken, "refresh-a", `두 번째 탭의 답 ${second[0]}`);
+  }
+
+  // 같은 탭에서 새로 로그인하면 앞 로그인의 재발급을 기다리지 않는다.
+  {
+    const renewed = loginAs("2", "renewed");
+    const server = makeServer(renewed);
+    const tab = createWindow({ fetchImpl: server.fetch });
+    tab.localStorage.setItem(SESSION, JSON.stringify(old));
+    const before = outcome(tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true }));
+    await settle();
+    tab.localStorage.setItem(SESSION, JSON.stringify(loginAs("2", "new")));
+    const after = tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true });
+    await settle();
+    assert.deepEqual(server.refreshes.map((item) => item.body.refreshToken), ["refresh-old", "refresh-new"]);
+    server.refreshes[1].answer(200, renewed);
+    await after;
+    server.refreshes[0].answer(400, { code: 40001 });
+    assert.equal((await before).error.sessionExpired, true);
+    assert.equal(tab.MoyeoAuth.getSession().refreshToken, "refresh-renewed");
+  }
+
+  // 앱을 여는 중에 다른 탭에서 로그인했으면 그 로그인으로 들어간다.
+  {
+    const server = makeServer();
+    const tab = createWindow({ fetchImpl: server.fetch });
+    tab.localStorage.setItem(SESSION, JSON.stringify(old));
+    const opening = tab.MoyeoAuth.restoreAuthState();
+    await settle();
+    tab.localStorage.setItem(SESSION, JSON.stringify(loginAs("2", "other")));
+    server.refreshes[0].answer(400, { code: 40001 });
+    assert.equal((await opening).route, "home");
+    assert.equal(tab.MoyeoAuth.getSession().refreshToken, "refresh-other");
+  }
+
+  // 로그아웃을 서버에 알리는 사이 다른 사람이 로그인했으면 그 로그인은 남긴다.
+  {
+    const other = loginAs("2", "other");
+    const tab = createWindow({ fetchImpl: async (url) => {
+      if (String(url).endsWith("/auth/logout")) tab.localStorage.setItem(SESSION, JSON.stringify(other));
+      return json(200, {});
+    } });
+    tab.localStorage.setItem(SESSION, JSON.stringify(old));
+    await tab.MoyeoAuth.signOut();
+    assert.equal(tab.MoyeoAuth.getSession().refreshToken, "refresh-other");
+  }
+
+  // 로그아웃은 시작할 때의 토큰만 서버에 보낸다 (코드 리뷰 08-2). 답은 경로마다 손으로 정한다.
+  const PUSH = "/api/v1/notifications/fcm-token";
+  const openTab = (answers) => {
+    const calls = [];
+    let identityCleared = 0;
+    const tab = createWindow({ fetchImpl: async (url, options = {}) => {
+      const path = new URL(url).pathname;
+      calls.push([options.method, path, options.body && JSON.parse(options.body).refreshToken]);
+      return (await answers[path]?.(options)) || json(200, {});
+    } });
+    // 긴 제한 시간은 시험에서 바로 지나가게 한다.
+    tab.setTimeout = (run, delay) => setTimeout(run, delay >= 5000 ? 20 : delay);
+    tab.MOYEO_FIREBASE_CONFIG = { apiKey: "k", appId: "a" };
+    tab.firebase = { apps: [{}], auth: () => ({ signOut: async () => { identityCleared += 1; } }) };
+    tab.localStorage.setItem(SESSION, JSON.stringify(old));
+    const login = (next) => tab.localStorage.setItem(SESSION, JSON.stringify(next));
+    return { tab, calls, login, identityCleared: () => identityCleared, logouts: () => calls.filter(([, path]) => path.endsWith("/auth/logout")).map((call) => call[2]) };
+  };
+  const oldToken = (options) => options.headers.Authorization === `Bearer ${old.accessToken}`;
+  // 푸시 해제를 기다리는 사이 같은 계정·다른 계정으로 다시 로그인했다.
+  for (const newer of [loginAs("1", "again"), loginAs("2", "other")]) {
+    const opened = openTab({ [PUSH]: () => { opened.login(newer); } });
+    await opened.tab.MoyeoAuth.signOut();
+    assert.deepEqual(opened.logouts(), ["refresh-old"], "새 로그인의 토큰을 보내지 않는다");
+  }
+  // 푸시 해제 중에 한 번 재발급됐다. 서버가 직전 값을 받아 주는 동안이라 시작 토큰으로 로그아웃한다.
+  {
+    const opened = openTab({
+      [PUSH]: (options) => oldToken(options) && json(401, { code: 40100 }),
+      "/api/v1/auth/refresh": () => json(200, loginAs("1", "renewed")),
+    });
+    await opened.tab.MoyeoAuth.signOut();
+    assert.equal(opened.calls.filter(([method]) => method === "DELETE").length, 2);
+    assert.deepEqual(opened.logouts(), ["refresh-old"]);
+    assert.equal(opened.tab.MoyeoAuth.getSession(), null);
+  }
+  // 푸시 해제나 그 안의 재발급이 답이 없어도 로그아웃은 끝나고, 늦은 답이 로그인을 되살리지 않는다.
+  for (const stuck of ["push", "refresh"]) {
+    for (const later of [null, loginAs("1", "again")]) {
+      let answer;
+      const wait = new Promise((resolve) => { answer = resolve; });
+      const opened = openTab({
+        [PUSH]: (options) => (stuck === "push" ? wait : oldToken(options) && json(401, { code: 40100 })),
+        "/api/v1/auth/refresh": () => wait,
+      });
+      await opened.tab.MoyeoAuth.signOut();
+      assert.deepEqual(opened.logouts(), ["refresh-old"], `${stuck} 멈춤`);
+      assert.equal(opened.tab.MoyeoAuth.getSession(), null, `${stuck} 멈춤: 화면도 로그아웃된다`);
+      if (later) opened.login(later);
+      const sent = opened.calls.length;
+      answer(stuck === "push" ? json(200, {}) : json(200, loginAs("1", "late")));
+      await settle();
+      assert.equal(opened.tab.MoyeoAuth.getSession()?.refreshToken, later?.refreshToken, "늦은 답을 저장하지 않는다");
+      assert.equal(opened.calls.length, sent, "새 로그인의 푸시를 떼지 않는다");
+    }
+  }
+  // 제한 시간이 지나 서버 로그아웃의 답을 기다리는 중에 늦은 재발급이 왔다. 다른 요청이 함께 기다려도 저장하지 않는다.
+  for (const shared of [false, true]) {
+    for (const [status, body] of [[200, loginAs("1", "late")], [400, { code: 40001 }]]) {
+      let answerRefresh;
+      let answerLogout;
+      const rejectOld = (options) => oldToken(options) && json(401, { code: 40100 });
+      const opened = openTab({
+        [PUSH]: rejectOld,
+        "/api/v1/chat-rooms/my": rejectOld,
+        "/api/v1/auth/refresh": () => new Promise((resolve) => { answerRefresh = resolve; }),
+        "/api/v1/auth/logout": () => new Promise((resolve) => { answerLogout = resolve; }),
+      });
+      const load = () => outcome(opened.tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true }));
+      const leaving = opened.tab.MoyeoAuth.signOut();
+      const waiting = shared ? load() : null;
+      while (!answerLogout) await settle();
+      const stored = opened.tab.localStorage.getItem(SESSION);
+      answerRefresh(json(status, body));
+      await settle();
+      const label = `늦은 재발급 ${status}, 함께 기다림 ${shared}`;
+      assert.equal(opened.tab.localStorage.getItem(SESSION), stored, `${label}: 저장하지 않는다`);
+      if (waiting) assert.equal((await waiting).error.sessionExpired, true, label);
+      // 이때 새로 온 요청도 끝나 가는 로그인을 다시 재발급하지 않는다.
+      assert.equal((await load()).error.sessionExpired, true, label);
+      assert.equal(opened.calls.filter(([, path]) => path.endsWith("/auth/refresh")).length, 1, label);
+      answerLogout(json(200, {}));
+      await leaving;
+      assert.deepEqual(opened.logouts(), ["refresh-old"], label);
+      assert.equal(opened.tab.MoyeoAuth.getSession(), null, label);
+    }
+  }
+  // 탈퇴 뒤에는 이 브라우저만 정리하고 서버에 더 보내지 않는다. 가짜 응답으로만 시험한다.
+  for (const newer of [null, loginAs("2", "other"), loginAs("1", "restored")]) {
+    const opened = openTab({ "/api/v1/users/me": () => { if (newer) opened.login(newer); } });
+    await opened.tab.MoyeoAuth.withdraw();
+    assert.deepEqual(opened.calls, [["DELETE", "/api/v1/users/me", undefined]], "탈퇴 요청 하나뿐이다");
+    const other = newer?.refreshToken === "refresh-other";
+    assert.equal(opened.tab.MoyeoAuth.getSession()?.refreshToken, other ? "refresh-other" : undefined);
+    assert.equal(opened.identityCleared(), other ? 0 : 1);
+  }
+  // 탈퇴가 거절되면 로그인을 그대로 둔다.
+  {
+    const opened = openTab({ "/api/v1/users/me": () => json(500, {}) });
+    await assert.rejects(opened.tab.MoyeoAuth.withdraw());
+    assert.equal(opened.tab.MoyeoAuth.getSession().refreshToken, "refresh-old");
+  }
+
+  // 요청이 많다는 답(429)에는 로그인을 그대로 두고, 다음 요청 때 다시 재발급한다 (코드 리뷰 14).
+  {
+    const renewed = loginAs("1", "renewed");
+    const server = makeServer(renewed);
+    const tab = createWindow({ fetchImpl: server.fetch });
+    tab.localStorage.setItem(SESSION, JSON.stringify(old));
+    const opening = tab.MoyeoAuth.restoreAuthState();
+    await settle();
+    server.refreshes[0].answer(429, {});
+    assert.equal((await opening).route, "home", "로그인 화면으로 돌려보내지 않는다");
+    const limited = outcome(tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true }));
+    await settle();
+    server.refreshes[1].answer(429, {});
+    const { error } = await limited;
+    assert.equal(error.status, 429);
+    assert.equal(error.sessionExpired, undefined);
+    assert.equal(tab.MoyeoAuth.getSession().refreshToken, "refresh-old");
+    const later = tab.MoyeoAuth.request("/api/v1/chat-rooms/my", { authenticated: true });
+    await settle();
+    server.refreshes[2].answer(200, renewed);
+    await later;
+    assert.equal(tab.MoyeoAuth.getSession().refreshToken, "refresh-renewed");
+  }
 }
 
 // ── 17-4 코스 태그 — 기다리는 중을 실패로 말하지 않는다 (QA-C02) ──
@@ -2866,7 +3293,10 @@ async function findChrome() {
 
 // budgetMs: 스플래시(1800ms) + 세션 복원을 기다려야 하는 진입 게이트는 기본 예산으로는
 // 렌더가 끝나기 전에 덤프된다. 화면 수가 늘어 머신이 바빠질수록 더 자주 걸린다.
-async function dumpDom(chrome, baseUrl, params, budgetMs = 5200) {
+// `mw-root` 라는 글자는 컴파일된 소스에도 있어 반드시 `#root` 안에서 찾는다 — 빈 화면이 통과해 문구 검사에서 가끔 깨졌다.
+// ready: 덤프가 **다 그려진 화면**인지 보는 조건. 기본은 뼈대(`mw-root`)뿐이라, 스플래시를 거치는 화면은
+// 그다음 화면의 글자를 조건으로 준다 — 기계가 바쁘면 스플래시가 떠 있는 채로 덤프된다.
+async function dumpDom(chrome, baseUrl, params, budgetMs = 5200, ready = (dom) => rootOf(dom).includes('class="mw-root')) {
   const url = new URL(baseUrl);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
@@ -2884,7 +3314,7 @@ async function dumpDom(chrome, baseUrl, params, budgetMs = 5200) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const dom = await dumpDomAttempt(chrome, url, budgetMs * attempt);
-      if (dom.includes("mw-root")) return dom;
+      if (ready(dom)) return dom;
       throw new Error(`렌더가 끝나기 전에 덤프됐다 (예산 ${budgetMs * attempt}ms, 길이 ${dom.length})`);
     } catch (error) {
       lastError = error;
@@ -2919,7 +3349,8 @@ async function dumpDomAttempt(chrome, url, budgetMs) {
     ], Math.max(45000, budgetMs + 30000));
     return stdout;
   } finally {
-    await rm(profile, { recursive: true, force: true });
+    // 죽인 Chrome 의 자식 프로세스가 잠깐 더 파일을 쓴다 — 바로 지우면 ENOTEMPTY 로 같은 화면을 다시 찍게 된다.
+    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
@@ -3076,7 +3507,8 @@ async function browserTests() {
     const bottomDom = await getDom("home", "dark", { scroll: "bottom" });
     assert.ok(bottomDom.includes("scroll=bottom") || bottomDom.includes("인기 코스 TOP 3"), "home bottom render should stay valid");
 
-    const gatedDom = await dumpDom(chrome, server.baseUrl, { theme: "dark", mockAuth: "1" }, 12000);
+    const gatedDom = await dumpDom(chrome, server.baseUrl, { theme: "dark", mockAuth: "1" }, 12000,
+      (dom) => dom.includes('<div id="root">') && rootOf(dom).includes("고민 없이 고르는"));
     assertIncludes(gatedDom, ["고민 없이 고르는", "경북 코스", "다음"], "unauthenticated onboarding gate");
 
     // 캡처 회귀 — 캡처 라우트에서도 **목데이터가 나오면 안 된다.**
@@ -3450,11 +3882,191 @@ async function relativeTimeTests() {
   assert.equal(api.formatChatDay(new Date().toISOString()), "오늘", "채팅 날짜 구분선은 상대 시각이 아니다");
 }
 
+// 실시간 프레임의 머리글 값은 STOMP 1.2 규칙대로 바꿔 적는다 (보안 검수 K-26).
+async function stompFrameTests() {
+  const sent = [];
+  const sockets = [];
+  class FakeSocket {
+    constructor() { this.readyState = 1; sockets.push(this); }
+    send(data) { sent.push(data); }
+    close() {}
+  }
+  FakeSocket.OPEN = 1;
+  const window = {
+    MOYEO_RUNTIME_CONFIG: { apiBaseUrl: "https://api.test" },
+    MoyeoAuth: { getSession: () => ({ accessToken: "to\nken\0" }) },
+    WebSocket: FakeSocket,
+    setTimeout,
+    clearTimeout,
+  };
+  vm.runInNewContext(await read("src/stomp-client.js"), { window, WebSocket: FakeSocket, URL, Map, Set, Object, String, JSON, Math });
+  const received = [];
+  const hostile = "/topic/a:b\\c\r\n\n\0SEND\nx:y";
+  const unsubscribe = window.MoyeoStomp.subscribe(hostile, (payload, frame) => received.push([payload, frame.headers.note]));
+  sockets[0].onopen();
+  assert.ok(sent[0].includes("\nhost:api.test\n"));
+  assert.ok(sent[0].includes("\nAuthorization:Bearer token\n"));
+  sockets[0].onmessage({ data: "CONNECTED\nversion:1.2\n\n\0" });
+  assert.equal(sent[1], "SUBSCRIBE\nid:sub-1\ndestination:/topic/a\\cb\\\\c\\r\\n\\nSEND\\nx\\cy\nack:auto\n\n\0");
+  sockets[0].onmessage({ data: "MESSAGE\nsubscription:sub-1\nnote:a\\cb\\\\n\\n\n\n{\"ok\":1}\0" });
+  assert.equal(received[0][0].ok, 1);
+  assert.equal(received[0][1], "a:b\\n\n");
+  window.MoyeoStomp.publish("/app/chat-rooms/21/messages", "a\0SEND");
+  assert.equal(sent[2].split("\0").length, 2);
+  unsubscribe();
+}
+
+// 끊김·거절 뒤의 재연결 (케로 8-1 ②). 시계와 타이머를 손으로 돌린다.
+async function stompReconnectTests() {
+  const sockets = [];
+  const timers = [];
+  let now = 0;
+  class FakeSocket {
+    constructor() { this.readyState = 1; sockets.push(this); }
+    send() {}
+    close() {}
+  }
+  FakeSocket.OPEN = 1;
+  const window = {
+    MOYEO_RUNTIME_CONFIG: { apiBaseUrl: "https://api.test" },
+    MoyeoAuth: { getSession: () => ({ accessToken: "token" }) },
+    WebSocket: FakeSocket,
+    setTimeout: (run, delay) => { timers.push({ run, delay }); return timers.length; },
+    clearTimeout() {},
+  };
+  vm.runInNewContext(await read("src/stomp-client.js"), { window, WebSocket: FakeSocket, URL, Map, Set, Object, String, JSON, Math, Date: { now: () => now } });
+  const statuses = [];
+  window.MoyeoStomp.onStatus((status) => statuses.push(status));
+  window.MoyeoStomp.subscribe("/topic/chat-rooms/442/messages", () => {});
+  const last = () => sockets[sockets.length - 1];
+  const connect = () => { last().onopen(); last().onmessage({ data: "CONNECTED\nversion:1.2\n\n\0" }); };
+  // 붙자마자 끊기기를 되풀이하면 간격이 벌어진다.
+  const delays = [];
+  for (let round = 0; round < 3; round += 1) {
+    connect();
+    now += 100;
+    last().onclose();
+    delays.push(timers[timers.length - 1].delay);
+    timers[timers.length - 1].run();
+  }
+  assert.deepEqual(delays, [1000, 2000, 4000]);
+  // 로그인 유효 시간(15분)이 끝나 끊기면 바로 다시 붙는다.
+  connect();
+  now += 15 * 60 * 1000;
+  last().onclose();
+  assert.equal(timers[timers.length - 1].delay, 1000);
+  timers[timers.length - 1].run();
+  // 로그인 거절은 다시 해 본다.
+  last().onopen();
+  last().onmessage({ data: "ERROR\nmessage:denied\n\n\0" });
+  last().onclose();
+  assert.equal(statuses[statuses.length - 1], "waiting");
+  timers[timers.length - 1].run();
+  // 구독 거절이면 멈춘다.
+  connect();
+  const waiting = timers.length;
+  last().onmessage({ data: "ERROR\nmessage:denied\n\n\0" });
+  last().onclose();
+  assert.equal(statuses[statuses.length - 1], "refused");
+  assert.equal(timers.length, waiting, "거절된 방은 다시 두드리지 않는다");
+}
+
+// 방을 빠르게 바꾸면 앞 소켓의 신호가 늦게 온다. 새 연결을 흔들지 않는다 (코드 리뷰 10).
+async function stompStaleSocketTests() {
+  const sockets = [];
+  const timers = [];
+  const sent = [];
+  class FakeSocket {
+    constructor() { this.readyState = 1; sockets.push(this); }
+    send(data) { sent.push([sockets.indexOf(this), data.split("\n")[0]]); }
+    close() {}
+  }
+  FakeSocket.OPEN = 1;
+  const window = {
+    MOYEO_RUNTIME_CONFIG: { apiBaseUrl: "https://api.test" },
+    MoyeoAuth: { getSession: () => ({ accessToken: "token" }) },
+    WebSocket: FakeSocket,
+    setTimeout: (run) => timers.push(run),
+    clearTimeout() {},
+  };
+  vm.runInNewContext(await read("src/stomp-client.js"), { window, WebSocket: FakeSocket, URL, Map, Set, Object, String, JSON, Math, Date });
+  const received = [];
+  const connected = { data: "CONNECTED\nversion:1.2\n\n\0" };
+  const leave = window.MoyeoStomp.subscribe("/topic/chat-rooms/1/messages", () => {});
+  leave();
+  sent.length = 0;
+  window.MoyeoStomp.subscribe("/topic/chat-rooms/2/messages", (payload) => received.push(payload));
+  // 앞 소켓이 이제야 열리고, 거절당하고, 닫힌다. 새 소켓이 붙기 전과 뒤 모두.
+  const lateSignals = () => {
+    sockets[0].onopen();
+    sockets[0].onmessage(connected);
+    sockets[0].onmessage({ data: "ERROR\nmessage:denied\n\n\0" });
+    sockets[0].onclose();
+  };
+  lateSignals();
+  assert.equal(window.MoyeoStomp.status(), "connecting");
+  sockets[1].onopen();
+  sockets[1].onmessage(connected);
+  lateSignals();
+  assert.equal(window.MoyeoStomp.status(), "connected");
+  assert.equal(sockets.length, 2);
+  assert.equal(timers.length, 0, "불필요한 재연결을 예약하지 않는다");
+  assert.deepEqual(sent, [[1, "CONNECT"], [1, "SUBSCRIBE"]]);
+  sockets[1].onmessage({ data: "MESSAGE\nsubscription:sub-2\n\n{\"ok\":1}\0" });
+  assert.equal(received.length, 1);
+  // 지금 소켓이 끊기면 다시 붙는다.
+  sockets[1].onclose();
+  assert.equal(window.MoyeoStomp.status(), "waiting");
+  assert.equal(timers.length, 1);
+}
+
+// 답만 못 받은 글을 다시 보내도 한 번만 간다 (QA-C15).
+async function sendOnceTests() {
+  const messages = [{ messageId: 1, senderId: 7, content: "안녕하세요" }];
+  let loseReply = true;
+  const window = {
+    MoyeoAuth: {
+      currentUserId: () => 9,
+      request: async (path, options = {}) => {
+        if (options.method !== "POST") return { messages: [...messages] };
+        messages.push({ messageId: messages.length + 1, senderId: 9, content: options.body.content });
+        if (loseReply) throw new Error("reply lost");
+        return messages[messages.length - 1];
+      },
+    },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener() {},
+  };
+  vm.runInNewContext(await read("src/moyeo-api.js"), { window, URLSearchParams, URL, console, Intl, Date });
+  const api = window.MoyeoApi;
+  await assert.rejects(api.sendRoomMessageOnce(442, "기차 탔어요"));
+  loseReply = false;
+  assert.equal((await api.sendRoomMessageOnce(442, "기차 탔어요", 1)).messageId, 2);
+  assert.equal(messages.length, 2, "이미 도착한 글은 다시 보내지 않는다");
+  await api.sendRoomMessageOnce(442, "기차 탔어요");
+  assert.equal(messages.length, 3, "일부러 다시 쓴 같은 글은 보낸다");
+  assert.equal(api.arrivedRoomMessage(messages, "안녕하세요", 0), null, "남의 글은 세지 않는다");
+  // 같은 글을 이어서 두 번 써도, 둘째 글의 답만 못 받아도 두 건이다 (코드 리뷰 12).
+  await api.sendRoomMessageOnce(442, "ㅋㅋ");
+  const afterFirst = messages.length;
+  loseReply = true;
+  await assert.rejects(api.sendRoomMessageOnce(442, "ㅋㅋ"));
+  loseReply = false;
+  await api.sendRoomMessageOnce(442, "ㅋㅋ", afterFirst);
+  assert.equal(messages.filter((message) => message.content === "ㅋㅋ").length, 2);
+}
+
 async function main() {
+  await stompFrameTests();
+  await stompReconnectTests();
+  await stompStaleSocketTests();
+  await sendOnceTests();
   await staticTests();
   await clientPrefsTests();
   await ossLicenseTests();
   await authContractTests();
+  await apiPathCoverageTests();
   await tabCacheTests();
   await customCourseTagStateTests();
   await moyeoApiContractTests();

@@ -104,6 +104,30 @@
     // 최근 검색어는 계정 구분 없이 기기에 남는다. 세션과 함께 지우지 않으면
     // 다음에 로그인한 사람에게 앞 사람의 검색어가 보인다 (QA A-04).
     window.MoyeoRecentSearches?.clear?.();
+    // 채팅방 제목과 사진도 다음 사람에게 보이지 않게 지운다 (보안 검수 K-30).
+    window.MoyeoChatRoomHeaders?.clear?.();
+    window.MoyeoImageCache?.clear?.();
+    // 만료로 끊길 때도 로그아웃과 똑같이 지운다: 불러온 목록·프로필과, 고른 방·친구·모집 초안.
+    window.MoyeoTabCache?.clear?.();
+    window.MoyeoApi?.clearRoomDraft?.();
+    clearSelections();
+  }
+
+  // 화면이 넘겨받으려고 적어 둔 값(`moyeo.selected…`·`moyeo.roomDraft` 등). 로그인 진행 값만 남긴다.
+  function clearSelections() {
+    try {
+      const store = window.sessionStorage;
+      Array.from({ length: store.length }, (_, index) => store.key(index))
+        .filter((key) => key?.startsWith('moyeo.') && !key.startsWith('moyeo.auth.'))
+        .forEach((key) => store.removeItem(key));
+    } catch (_) { /* 저장소를 못 쓰면 남은 것도 없다 */ }
+  }
+
+  // Firebase 로그인까지 지운다. 남기면 새로고침할 때 그것으로 조용히 다시 로그인돼,
+  // 다른 기기에서 새로 로그인한 쪽이 오히려 밀려난다 (보안 검수 K-29).
+  async function clearIdentitySession() {
+    if (getConfig().mockIdentity || !getConfig().firebase || !window.firebase) return;
+    await firebaseAuth().signOut();
   }
 
   // ── 내 신원은 토큰에서 즉시 읽는다 (TAB-STATE-CANON R6) ──
@@ -132,11 +156,32 @@
   }
 
   function currentUserId() {
-    const raw = decodeJwtPayload(readSession()?.accessToken)?.userId;
+    return userIdOf(readSession());
+  }
+
+  function userIdOf(session) {
+    const raw = decodeJwtPayload(session?.accessToken)?.userId;
     if (raw === null || raw === undefined || raw === '') return null;
     // 서버는 userId 를 문자열로 싣는데 다른 응답의 senderId·userId 는 숫자다.
     // 비교하는 쪽마다 형이 갈리면 정렬이 조용히 빗나가므로 문자열로 통일한다.
     return String(raw);
+  }
+
+  // 응답을 기다리는 사이 다른 탭에서 로그아웃하거나 다른 사람이 로그인했을 수 있다 (코드 리뷰 08).
+  // 재발급하면 토큰은 바뀌어도 사람은 그대로라, 토큰이 다르면 사람을 본다.
+  function sameLogin(started, current) {
+    if (!started || !current) return false;
+    if (started.refreshToken === current.refreshToken) return true;
+    const id = userIdOf(started);
+    return id !== null && id === userIdOf(current);
+  }
+
+  // 요청을 시작한 로그인이 아직 그대로일 때만 가입 단계를 적는다. 바뀌었으면 false.
+  function saveSignupState(started, signupState) {
+    const current = readSession();
+    if ((started || current) && !sameLogin(started, current)) return false;
+    saveSession({ signupState });
+    return true;
   }
 
   function readContext() {
@@ -185,8 +230,8 @@
 
   // 라우터가 React 컨텍스트라 API 계층에서 직접 화면을 바꿀 수 없다.
   // 푸시(moyeo:push-message)와 같은 관례로 이벤트를 쏘고 prototype.jsx 의 라우터가 받아 이동한다.
-  function announceSignupGate(signupState) {
-    saveSession({ signupState });
+  function announceSignupGate(started, signupState) {
+    if (!saveSignupState(started, signupState)) return;
     // 이벤트 지원이 없는 실행 환경(테스트 vm 등)에서도 세션 갱신까지는 그대로 남아야 한다.
     if (typeof window.CustomEvent !== 'function' || typeof window.dispatchEvent !== 'function') return;
     window.dispatchEvent(new window.CustomEvent('moyeo:signup-gate', {
@@ -243,6 +288,9 @@
     return { cancelled: true };
   }
 
+  // 설정이 빠졌거나 막힌 로그인 방식. 사용자가 할 수 있는 일만 적고 원인은 오류 코드로 남긴다 (안드로이드와 같은 문구).
+  const PROVIDER_UNAVAILABLE_MESSAGE = '지금은 이 방법으로 로그인할 수 없어요. 다른 방법을 이용해 주세요.';
+
   function friendlyIdentityError(error) {
     if (error instanceof AuthApiError) return error;
     const code = String(error?.code || '');
@@ -250,20 +298,20 @@
       // 취소 코드는 여기 없다 — 문구를 만들지 않고 조용히 넘긴다.
       'auth/account-exists-with-different-credential': '이미 다른 로그인 방식으로 가입된 이메일이에요.',
       // 로그인 탭이 따로 없다 — 한 번에 로그인/가입을 시도한다.
-      'auth/email-already-in-use': '이미 가입된 이메일이에요. 비밀번호를 확인해주세요.',
+      'auth/email-already-in-use': '이미 가입된 이메일이에요. 비밀번호를 확인해 주세요.',
       // Email Enumeration Protection 때문에 계정 없음과 비밀번호 오류가 같은 코드로 온다.
       // 가입 시도까지 해 본 뒤에도 이 코드가 남았다면 계정은 있고 비밀번호가 틀린 것이다.
-      'auth/invalid-credential': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해주세요.',
-      'auth/invalid-login-credentials': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해주세요.',
-      'auth/user-not-found': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해주세요.',
-      'auth/wrong-password': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해주세요.',
-      'auth/weak-password': '비밀번호를 6자 이상 입력해주세요.',
-      'auth/unauthorized-domain': '현재 웹 주소가 Firebase 승인 도메인에 등록되지 않았어요.',
+      'auth/invalid-credential': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해 주세요.',
+      'auth/invalid-login-credentials': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해 주세요.',
+      'auth/user-not-found': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해 주세요.',
+      'auth/wrong-password': '비밀번호가 올바르지 않아요. 비밀번호 재설정을 이용해 주세요.',
+      'auth/weak-password': '비밀번호를 6자 이상 입력해 주세요.',
+      'auth/unauthorized-domain': PROVIDER_UNAVAILABLE_MESSAGE,
       // 팝업 경로는 리디렉션으로 한 번 더 시도한다(위 getFirebaseIdToken). 여기까지 온 것은
       // 리디렉션도 막힌 경우라 무엇이 막혔는지 그대로 말한다 (QA AUTH-014).
-      'auth/popup-blocked': '브라우저가 로그인 창을 막았어요. 팝업 차단을 풀고 다시 시도하거나 이메일 로그인을 이용해주세요.',
-      'auth/network-request-failed': '네트워크 연결을 확인한 뒤 다시 시도해주세요.',
-      'auth/operation-not-allowed': 'Firebase Console에서 이 로그인 방식을 먼저 활성화해주세요.',
+      'auth/popup-blocked': '브라우저가 로그인 창을 막았어요. 팝업 차단을 풀고 다시 시도하거나 이메일 로그인을 이용해 주세요.',
+      'auth/network-request-failed': '네트워크 연결을 확인한 뒤 다시 시도해 주세요.',
+      'auth/operation-not-allowed': PROVIDER_UNAVAILABLE_MESSAGE,
     };
     // Firebase 원문(`Firebase: Error (auth/...)`)은 영문이다 — 밖으로 내보내지 않는다 (W-97).
     return new AuthApiError(messages[code] || '로그인을 완료하지 못했어요.', 0, code);
@@ -273,7 +321,7 @@
   // 그 문장이 한국어라 화면의 `userFacingError` 도 그대로 통과시켜, 403 과 429 가
   // 「잠시 후 다시 시도해주세요」로 똑같이 보였다 — 403 은 다시 눌러도 달라지지 않는데도.
   // 문구 정본은 `shared.jsx` 에 있다(같은 말을 두 곳에 적지 않는다).
-  const GENERIC_REQUEST_ERROR = '요청을 처리하지 못했어요. 잠시 후 다시 시도해주세요.';
+  const GENERIC_REQUEST_ERROR = '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
   function defaultMessageForStatus(status) {
     if (status === 429) return window.MOYEO_TOO_MANY_REQUESTS_MESSAGE || GENERIC_REQUEST_ERROR;
     if (status === 403) return window.MOYEO_FORBIDDEN_MESSAGE || GENERIC_REQUEST_ERROR;
@@ -314,7 +362,7 @@
       return await parseResponse(response);
     } catch (error) {
       if (error?.name === 'AbortError') {
-        throw new AuthApiError('요청이 계속 처리 중이에요. 잠시 뒤 다시 확인해주세요.', 0, 'REQUEST_TIMEOUT');
+        throw new AuthApiError('요청이 계속 처리 중이에요. 잠시 뒤 다시 확인해 주세요.', 0, 'REQUEST_TIMEOUT');
       }
       throw error;
     } finally {
@@ -337,31 +385,57 @@
   // 토큰이 죽은 것(4xx)과 서버·네트워크가 죽은 것(5xx·연결 실패)은 다르다.
   // 후자는 §3 대로 계속 오류로 보여줘야 하고, 세션을 지워서도 안 된다 —
   // 잠깐의 연결 문제로 로그아웃되면 사용자가 잃는 게 더 크다.
+  // 408(시간 초과)·429(요청이 많음)도 잠깐이다. 다음 요청 때 다시 재발급한다 (코드 리뷰 14).
   function isRejectedRefresh(error) {
-    return error instanceof AuthApiError && error.status >= 400 && error.status < 500;
+    return error instanceof AuthApiError && error.status >= 400 && error.status < 500
+      && ![408, 429].includes(error.status);
   }
 
-  let refreshPromise = null;
+  // 서버에 로그아웃을 알리는 중인 로그인. 이 로그인은 더 재발급하지 않고, 늦게 온 재발급 답도 저장하지 않는다.
+  // 저장하면 다른 탭이 그 값으로 한 번 더 재발급할 수 있고, 그러면 서버가 시작 토큰의 로그아웃을 무시한다.
+  let endingToken = null;
+
+  // 재발급 답은 **시작할 때의 로그인이 그대로일 때만** 쓴다 (코드 리뷰 08). 바뀌었으면 성공이든 거절이든 버리고,
+  // 같은 사람이 이미 새로 받아 둔 로그인이 있으면 그것을, 없으면 만료로 돌려준다.
+  function settleRefresh(started, apply) {
+    if (started.refreshToken === endingToken) throw sessionExpiredError(null);
+    const current = readSession();
+    if (current?.refreshToken === started.refreshToken) return apply();
+    if (sameLogin(started, current)) return current;
+    throw sessionExpiredError(null);
+  }
+
+  // 같은 로그인의 재발급은 한 번만 돌린다. 그 사이 새로 로그인했으면 앞 로그인의 결과를 기다리지 않는다.
+  let refreshing = null;
   async function refreshSession() {
-    const refreshToken = readSession()?.refreshToken;
-    if (!refreshToken) throw sessionExpiredError(null);
-    if (!refreshPromise) {
-      refreshPromise = rawRequest('/api/v1/auth/refresh', {
+    const started = readSession();
+    const refreshToken = started?.refreshToken;
+    if (!refreshToken || refreshToken === endingToken) throw sessionExpiredError(null);
+    if (refreshing?.refreshToken !== refreshToken) {
+      const entry = { refreshToken };
+      entry.promise = rawRequest('/api/v1/auth/refresh', {
         method: 'POST',
         body: { refreshToken },
-      }).then(saveSession).catch((error) => {
-        if (!isRejectedRefresh(error)) throw error;
-        clearServiceSession();
-        throw sessionExpiredError(error);
-      }).finally(() => {
-        refreshPromise = null;
+      }).then(
+        (tokens) => settleRefresh(started, () => saveSession(tokens)),
+        (error) => {
+          if (!isRejectedRefresh(error)) throw error;
+          return settleRefresh(started, async () => {
+            clearServiceSession();
+            await clearIdentitySession().catch(() => {});
+            throw sessionExpiredError(error);
+          });
+        },
+      ).finally(() => {
+        if (refreshing === entry) refreshing = null;
       });
+      refreshing = entry;
     }
-    return refreshPromise;
+    return refreshing.promise;
   }
 
   async function request(path, options = {}) {
-    const { authenticated = false, retry = true, ...rest } = options;
+    const { authenticated = false, retry = true, isCancelled, ...rest } = options;
     const session = readSession();
     try {
       return await rawRequest(path, {
@@ -373,17 +447,23 @@
       // 순서가 뒤집히면 40902·40918 이 재발급 경로로 새어 무한 재시도가 된다.
       const gateState = signupGateState(error);
       if (gateState) {
-        announceSignupGate(gateState);
+        announceSignupGate(session, gateState);
         throw error;
       }
       if (!authenticated || !retry || error?.status !== 401 || !session?.refreshToken) throw error;
-      const refreshed = await refreshSession();
+      const current = readSession();
+      // 앞사람의 요청을 지금 로그인한 사람의 이름으로 다시 보내지 않는다.
+      if (!sameLogin(session, current)) throw sessionExpiredError(null);
+      // 기다리는 사이 이미 새로 받아 두었으면 또 재발급하지 않는다.
+      const refreshed = current.accessToken !== session.accessToken ? current : await refreshSession();
+      // 기다리다 그만둔 요청은 늦게 재발급돼도 다시 보내지 않는다.
+      if (isCancelled?.()) throw error;
       try {
         return await rawRequest(path, { ...rest, accessToken: refreshed.accessToken });
       } catch (retriedError) {
         // 새 토큰으로도 409 가 오면 토큰이 아니라 가입 단계가 모자란 것이다 — 여기서 멈춘다.
         const retriedGate = signupGateState(retriedError);
-        if (retriedGate) announceSignupGate(retriedGate);
+        if (retriedGate) announceSignupGate(refreshed, retriedGate);
         throw retriedError;
       }
     }
@@ -393,12 +473,12 @@
   // 사용자가 잘못한 게 없으므로 오류를 띄우지 않고, SIGNUP_COMPLETE 를 받은 것처럼 돌려줘
   // 화면이 조용히 다음(홈)으로 넘어가게 한다.
   async function profileImageStep(run) {
+    const started = readSession();
     try {
       return await run();
     } catch (error) {
       if (error?.code !== PROFILE_IMAGE_ALREADY_SET) throw error;
-      saveSession({ signupState: 'SIGNUP_COMPLETE' });
-      clearContext();
+      if (saveSignupState(started, 'SIGNUP_COMPLETE')) clearContext();
       return {
         signupState: 'SIGNUP_COMPLETE',
         alreadyCompleted: true,
@@ -406,6 +486,37 @@
         remainingGenerationCount: 0,
       };
     }
+  }
+
+  // 로그아웃할 때 기기 토큰을 먼저 떼어낸다. 안 떼면 **이전 사용자에게 묶인 채** 남아
+  // 로그아웃한 기기로 남의 푸시가 계속 온다 (W-85). 실패해도 로그아웃은 진행한다.
+  // 제한 시간은 첫 요청·재발급·다시 보내기를 **모두 합친** 것이다. 재발급 토큰의 유예(30초) 안에
+  // 서버 로그아웃이 나가야 한다.
+  const PUSH_RELEASE_LIMIT_MS = 10000;
+  async function releasePushToken() {
+    if (!readSession()?.accessToken) return;
+    let cancelled = false;
+    let timer;
+    const limit = new Promise((resolve) => {
+      timer = window.setTimeout(() => { cancelled = true; resolve(); }, PUSH_RELEASE_LIMIT_MS);
+    });
+    const release = request(getConfig().pushTokenRegistrationPath || PUSH_TOKEN_PATH, {
+      method: 'DELETE', authenticated: true, timeoutMs: PUSH_RELEASE_LIMIT_MS, isCancelled: () => cancelled,
+    }).catch(() => { /* 토큰 해제 실패가 로그아웃을 막아서는 안 된다 */ });
+    await Promise.race([release, limit]);
+    window.clearTimeout(timer);
+  }
+
+  // 이 브라우저에 남은 로그인을 지운다. 서버를 기다리는 사이 다른 사람이 로그인했으면
+  // 그 로그인(저장된 값과 Firebase)은 그대로 둔다 (코드 리뷰 08).
+  async function clearLogin(started) {
+    clearContext();
+    sessionStore().removeItem(REDIRECT_KEY);
+    const owner = userIdOf(started);
+    const now = currentUserId();
+    if (owner !== null && now !== null && now !== owner) return;
+    clearServiceSession();
+    await clearIdentitySession();
   }
 
   const mockState = { nextProfileId: 1, profileCandidates: [] };
@@ -444,10 +555,10 @@
   function firebaseAuth() {
     const config = getConfig().firebase;
     if (!window.firebase) {
-      throw new AuthApiError('Firebase 인증 SDK를 불러오지 못했어요. 네트워크 연결이나 콘텐츠 차단 설정을 확인해 주세요.', 0, 'FIREBASE_SDK_NOT_LOADED');
+      throw new AuthApiError('로그인 준비를 마치지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.', 0, 'FIREBASE_SDK_NOT_LOADED');
     }
     if (!config?.apiKey || !config?.appId) {
-      throw new AuthApiError('Firebase Web 앱 설정이 필요해요.', 0, 'FIREBASE_NOT_CONFIGURED');
+      throw new AuthApiError('지금은 로그인할 수 없어요. 잠시 후 다시 시도해 주세요.', 0, 'FIREBASE_NOT_CONFIGURED');
     }
     if (!window.firebase.apps.length) window.firebase.initializeApp(config);
     return window.firebase.auth();
@@ -461,7 +572,7 @@
       apple.addScope('name');
       return apple;
     }
-    throw new AuthApiError('지원하지 않는 로그인 방식이에요.', 0, 'UNSUPPORTED_PROVIDER');
+    throw new AuthApiError(PROVIDER_UNAVAILABLE_MESSAGE, 0, 'UNSUPPORTED_PROVIDER');
   }
 
   function shouldRedirect() {
@@ -553,13 +664,13 @@
         const auth = firebaseAuth();
         if (provider === 'email') {
           const { email, password } = options;
-          if (!email || !password) throw new AuthApiError('이메일과 비밀번호를 입력해주세요.', 0, 'EMAIL_CREDENTIALS_REQUIRED');
+          if (!email || !password) throw new AuthApiError('이메일과 비밀번호를 입력해 주세요.', 0, 'EMAIL_CREDENTIALS_REQUIRED');
           const credential = await signInOrCreateEmailUser(auth, email, password);
           return { idToken: await credential.user.getIdToken(true) };
         }
         if (provider === 'kakao') {
           const key = getConfig().kakaoJavaScriptKey;
-          if (!window.Kakao || !key) throw new AuthApiError('카카오 JavaScript 키 설정이 필요해요.', 0, 'KAKAO_NOT_CONFIGURED');
+          if (!window.Kakao || !key) throw new AuthApiError(PROVIDER_UNAVAILABLE_MESSAGE, 0, 'KAKAO_NOT_CONFIGURED');
           if (!window.Kakao.isInitialized()) window.Kakao.init(key);
           const state = randomState();
           savePendingRedirect('kakao', { state, redirectUri: kakaoRedirectUri(), intent: options.intent || 'login' });
@@ -639,17 +750,14 @@
 
     if (callbackCode && pending?.provider === 'kakao') {
       takePendingRedirect();
+      // 인가 코드는 읽자마자 주소에서 지운다. 교환이 끝날 때까지 남기면 방문 기록과 화면에 보인다 (보안 검수 K-33).
+      cleanCallbackUrl();
       if (pending.state && params.get('state') !== pending.state) {
-        cleanCallbackUrl();
-        throw new AuthApiError('로그인 요청을 확인하지 못했어요. 다시 시도해주세요.', 0, 'INVALID_OAUTH_STATE');
+        throw new AuthApiError('로그인 요청을 확인하지 못했어요. 다시 시도해 주세요.', 0, 'INVALID_OAUTH_STATE');
       }
-      try {
-        const idToken = await kakaoFirebaseIdTokenFromCode(callbackCode, pending.redirectUri || kakaoRedirectUri());
-        if (pending.intent === 'link') return { linkedProviders: await linkWithIdToken(idToken), linked: true };
-        return await loginWithIdToken('kakao', idToken);
-      } finally {
-        cleanCallbackUrl();
-      }
+      const idToken = await kakaoFirebaseIdTokenFromCode(callbackCode, pending.redirectUri || kakaoRedirectUri());
+      if (pending.intent === 'link') return { linkedProviders: await linkWithIdToken(idToken), linked: true };
+      return loginWithIdToken('kakao', idToken);
     }
 
     if (!getConfig().mockIdentity && getConfig().firebase) {
@@ -720,9 +828,13 @@
           return { route: routeForSignupState(refreshed.signupState), session: refreshed };
         } catch (error) {
           // 재발급이 거절된 것(만료)과 서버·네트워크가 죽은 것을 갈라 다룬다.
+          // 요청이 많다는 답이면 로그인은 그대로다. 들어가서 다음 요청 때 다시 재발급한다 (코드 리뷰 14).
+          if (error?.status === 429) return { route: routeForSignupState(session.signupState), session };
           if (!error?.sessionExpired) throw error;
+          // 거절된 로그인은 refreshSession 이 이미 지웠다. 남아 있으면 그 사이 다른 탭에서 새로 로그인한 것이다.
+          const newer = readSession();
+          if (newer?.refreshToken) return { route: routeForSignupState(newer.signupState), session: newer };
           sessionExpired = true;
-          clearServiceSession();
         }
       }
 
@@ -747,7 +859,7 @@
       return { route: 'onboarding' };
     },
     async resetEmailPassword(email) {
-      if (!email) throw new AuthApiError('이메일을 입력해주세요.', 0, 'EMAIL_REQUIRED');
+      if (!email) throw new AuthApiError('이메일을 입력해 주세요.', 0, 'EMAIL_REQUIRED');
       return identityProvider.sendPasswordResetEmail(email);
     },
     async signup({ nickname, nicknameSelectionToken, gender, birthDate, fcmToken, agreedTermIds = [], travelStyleIds, interestedRegionIds }) {
@@ -759,7 +871,7 @@
         const user = firebaseAuth().currentUser;
         if (user) context.idToken = await user.getIdToken(true);
       }
-      if (!context?.idToken) throw new AuthApiError('로그인을 다시 시작해주세요.', 0, 'AUTH_CONTEXT_MISSING');
+      if (!context?.idToken) throw new AuthApiError('로그인을 다시 시작해 주세요.', 0, 'AUTH_CONTEXT_MISSING');
       const currentFcmToken = normalizeFcmToken(fcmToken || await window.MoyeoPush?.currentToken?.().catch(() => null));
       // `agreedTermIds` 는 서버 필수 항목이다 — 빠지면 400 40012 로 가입이 막힌다.
       const body = { idToken: context.idToken, nicknameSelectionToken, nickname, gender, birthDate, agreedTermIds };
@@ -788,11 +900,11 @@
         : request('/api/v1/users/me/profile-images', { authenticated: true })));
     },
     async selectProfileImage(profileImageId) {
+      const started = readSession();
       const result = await profileImageStep(() => (getConfig().mockBackend
         ? mockBackend.selectProfileImage(profileImageId)
         : request('/api/v1/users/me/profile-image', { method: 'PUT', authenticated: true, body: { profileImageId } })));
-      saveSession({ signupState: result.signupState });
-      if (result.signupState === 'SIGNUP_COMPLETE') clearContext();
+      if (saveSignupState(started, result.signupState) && result.signupState === 'SIGNUP_COMPLETE') clearContext();
       return result;
     },
     async getLinkedProviders() {
@@ -817,6 +929,7 @@
     // 고른 값이 그대로 버려졌다 — 고르라고 해 놓고 쓰지 않으면 그건 죽은 입력이다 (QA SET-039 계열).
     // 서버 `WithdrawRequest`: `reason`(enum · nullable) · `reasonDetail`(OTHER 일 때만 · 200자).
     async withdraw({ reason = null, reasonDetail = null } = {}) {
+      const started = readSession();
       const body = {};
       if (reason) body.reason = reason;
       if (reason === 'OTHER' && String(reasonDetail || '').trim()) body.reasonDetail = String(reasonDetail).trim();
@@ -825,23 +938,28 @@
         authenticated: true,
         ...(Object.keys(body).length ? { body } : {}),
       });
-      await api.signOut();
+      // 서버는 탈퇴하면서 재발급 토큰과 푸시 토큰을 스스로 지운다. 여기서 또 로그아웃을 보내면
+      // 그사이 새로 한 로그인이 끊길 수 있어 이 브라우저만 정리한다.
+      await clearLogin(started);
       return result;
     },
     async signOut() {
-      // 기기 토큰을 먼저 떼어낸다. 안 떼면 **이전 사용자에게 묶인 채** 남아
-      // 로그아웃한 기기로 남의 푸시가 계속 온다 (W-85). 실패해도 로그아웃은 진행한다.
+      const started = readSession();
+      await releasePushToken();
+      endingToken = started?.refreshToken || null;
+      // 서버에도 로그아웃을 알린다. 안 알리면 새어 나간 재발급 토큰이 만료 때까지 살아 있다 (보안 검수 K-08).
+      // **시작할 때의 값**을 보낸다. 지금 값을 읽으면 그사이 새로 한 로그인을 서버에서 끊는다 (코드 리뷰 08-2).
+      // 기다리는 동안 한 번 재발급됐어도 서버가 직전 값을 30초 받아 주므로 이 값으로 로그아웃된다.
+      if (started?.refreshToken && !getConfig().mockBackend) {
+        await rawRequest('/api/v1/auth/logout', {
+          method: 'POST', body: { refreshToken: started.refreshToken }, timeoutMs: 5000,
+        }).catch(() => {});
+      }
       try {
-        if (readSession()?.accessToken) {
-          await request(getConfig().pushTokenRegistrationPath || PUSH_TOKEN_PATH, { method: 'DELETE', authenticated: true });
-        }
-      } catch (_) { /* 토큰 해제 실패가 로그아웃을 막아서는 안 된다 */ }
-      clearContext();
-      clearServiceSession();
-      // TAB-STATE-CANON R4: 탭 보관소를 비운다 — 다른 사용자의 목록·프로필이 남으면 안 된다.
-      window.MoyeoTabCache?.clear?.();
-      sessionStore().removeItem(REDIRECT_KEY);
-      if (!getConfig().mockIdentity && getConfig().firebase && window.firebase) await firebaseAuth().signOut();
+        await clearLogin(started);
+      } finally {
+        endingToken = null;
+      }
     },
   };
 

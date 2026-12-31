@@ -318,7 +318,7 @@ function ScreenProfileNickname() {
           </div>
           <div style={{ height: 12 }}/>
           <div style={{ fontSize: 14, color: T.text500, lineHeight: '22px' }}>
-            본명 대신 동물 친구로 만나요.<br/>이름을 고르면 캐릭터를 그려드릴게요.<br/>한 번 정한 이름은 바꿀 수 없어요.
+            본명 대신 동물 친구로 만나요.<br/>이름을 고르면 캐릭터를 그려 드릴게요.<br/>한 번 정한 이름은 바꿀 수 없어요.
           </div>
           <div style={{ height: 24 }}/>
           {isRefreshing ? [0, 1, 2].map((index) => (
@@ -402,10 +402,10 @@ function ScreenProfileNickname() {
               {isRefreshing ? '새 이름을 받고 있어요...' : '다른 이름 추천받기'}
             </Btn>
           </div>
-          <div role="status" style={{ fontSize: 12, color: refreshError ? T.danger : T.text400, textAlign: 'center', marginTop: 10 }}>
+          <div role="status" style={{ fontSize: 12, color: refreshError ? T.dangerText : T.text500, textAlign: 'center', marginTop: 10 }}>
             {refreshError
-              ? '새 이름을 불러오지 못했어요. 다시 시도해주세요.'
-              : '마음에 들 때까지 새 후보를 받아보세요'}
+              ? '새 이름을 불러오지 못했어요. 다시 시도해 주세요.'
+              : '마음에 들 때까지 새 후보를 받아 보세요'}
           </div>
         </div>
         <div style={{ padding: '12px 20px 32px', borderTop: `1px solid ${T.line100}` }}>
@@ -461,7 +461,7 @@ function ProfileGenerationWaiting({ nickname }) {
       <div style={{ height: 6, borderRadius: 999, overflow: 'hidden', background: T.line100 }}>
         <div className="profile-generation-progress" style={{ height: '100%', width: '42%', borderRadius: 999, background: T.primary500 }}/>
       </div>
-      <div style={{ fontSize: 11, lineHeight: '17px', color: T.text400 }}>
+      <div style={{ fontSize: 11, lineHeight: '17px', color: T.text500 }}>
         조금 오래 걸릴 수 있어요. 다른 화면으로 이동해도 완성된 후보는 서버에 보관돼요.
       </div>
       <style>{`@keyframes moyeo-profile-progress { 0% { transform: translateX(-120%); } 100% { transform: translateX(340%); } } .profile-generation-progress { animation: moyeo-profile-progress 1.8s ease-in-out infinite; }`}</style>
@@ -495,7 +495,7 @@ function ScreenProfileCharacter() {
       setSelectedId(response.candidate.profileImageId);
       setRemaining(response.remainingGenerationCount);
     } catch (requestError) {
-      setError(window.userFacingError(requestError, '프로필 이미지를 만들지 못했어요. 다시 시도해주세요.'));
+      setError(window.userFacingError(requestError, '프로필 이미지를 만들지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setIsGenerating(false);
       setLoading(false);
@@ -544,7 +544,7 @@ function ScreenProfileCharacter() {
       const response = await window.MoyeoAuth.selectProfileImage(selectedId);
       if (response.signupState === 'SIGNUP_COMPLETE') nav.go('home', { replace: true });
     } catch (requestError) {
-      setError(window.userFacingError(requestError, '프로필 이미지를 선택하지 못했어요. 다시 시도해주세요.'));
+      setError(window.userFacingError(requestError, '프로필 이미지를 선택하지 못했어요. 다시 시도해 주세요.'));
     } finally {
       setLoading(false);
     }
@@ -556,7 +556,7 @@ function ScreenProfileCharacter() {
         <AuthProgressHeader label="프로필 설정" current={8}/>
         <div style={{ padding: '20px', flex: 1, display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 24, fontWeight: 700, lineHeight: '32px', color: T.text900, letterSpacing: '-0.5px' }}>
-            여행에서 만날<br/>내 친구를 골라주세요
+            여행에서 만날<br/>내 친구를 골라 주세요
           </div>
           <div style={{ fontSize: 14, lineHeight: '21px', color: T.text500, marginTop: 10 }}>
             {/* 닉네임을 모르는 진입(세션 복원·직접 진입)에서는 앞이 비어 " 닉네임을 바탕으로" 로 읽힌다.
@@ -571,7 +571,7 @@ function ScreenProfileCharacter() {
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
             {!loading && candidates.length === 0 && (
               <div style={{ flex: 1, minHeight: 150, borderRadius: 18, border: `1px dashed ${T.line300}`, background: T.bgSubtle, display: 'grid', placeItems: 'center', padding: 20, textAlign: 'center', color: T.text500, fontSize: 14, lineHeight: '21px' }}>
-                아래 버튼을 눌러 첫 프로필 이미지를 만들어보세요.
+                아래 버튼을 눌러 첫 프로필 이미지를 만들어 보세요.
               </div>
             )}
             {candidates.map((candidate) => {
@@ -609,7 +609,7 @@ function ScreenProfileCharacter() {
               ? '새 후보를 만들고 있어요...'
               : (remaining === 0 ? '새 후보 생성 기회를 모두 사용했어요' : `새 후보 만들기 · ${remaining}회 남음`)}
           </Btn>
-          <div role="status" style={{ minHeight: 18, fontSize: 12, color: error ? T.danger : T.text400, textAlign: 'center' }}>
+          <div role="status" style={{ minHeight: 18, fontSize: 12, color: error ? T.dangerText : T.text500, textAlign: 'center' }}>
             {error}
           </div>
           <Btn variant="primary" full disabled={!selectedId || loading} onClick={complete} testId="profile-image-complete">이 친구로 시작하기</Btn>
