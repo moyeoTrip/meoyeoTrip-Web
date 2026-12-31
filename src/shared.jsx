@@ -32,7 +32,17 @@ function joinReason(fallback, reason) {
   const head = String(fallback ?? '').trim();
   return head ? `${head} ${reason}` : reason;
 }
+// 서버가 사진을 거절한 코드: 채팅 40023 · 피드 40027 · 모집 대표 사진 40042.
+// 형식이 다르거나 화소 수가 너무 많을 때 온다. 앱과 같은 문장이다.
+const MOYEO_REJECTED_IMAGE_CODES = ['40023', '40027', '40042'];
+const MOYEO_REJECTED_IMAGE_MESSAGE = '너무 크거나 지원하지 않는 사진이에요. 다른 사진을 골라 주세요.';
+// 차단 관계라 거절된 요청(40305). 친구 신청·좋아요·댓글 어디서 와도 **차단 사실을 드러내지 않는다**
+// (보안 검수 K-09). 앱과 같은 문장이다.
+const MOYEO_BLOCKED_ACTION_CODE = '40305';
+const MOYEO_BLOCKED_ACTION_MESSAGE = '지금은 이 요청을 처리할 수 없어요.';
 function userFacingError(error, fallback) {
+  if (String(error?.code ?? '') === MOYEO_BLOCKED_ACTION_CODE) return MOYEO_BLOCKED_ACTION_MESSAGE;
+  if (MOYEO_REJECTED_IMAGE_CODES.includes(String(error?.code ?? ''))) return MOYEO_REJECTED_IMAGE_MESSAGE;
   const message = typeof error?.message === 'string' ? error.message.trim() : '';
   // 서버가 준 문구와 클라이언트가 정해 둔 문구는 한국어다 — 그대로 쓴다.
   // (요청 시간 초과처럼 status 가 0 인데도 한국어 문구를 담아 오는 경우가 있다.)
@@ -65,6 +75,7 @@ function screenErrorText(error, fallback) {
   if (!error) return fallback;
   if (isMaintenanceError(error)) return MOYEO_MAINTENANCE_MESSAGE;
   // 403 은 몇 번을 눌러도 달라지지 않는다 — 「다시 시도」로 뭉개면 사용자가 계속 누른다 (QA OFF-020).
+  if (String(error.code ?? '') === MOYEO_BLOCKED_ACTION_CODE) return MOYEO_BLOCKED_ACTION_MESSAGE;
   if (error.status === 403) return MOYEO_FORBIDDEN_MESSAGE;
   if (error.status === 429) return MOYEO_TOO_MANY_REQUESTS_MESSAGE;
   return fallback;
@@ -75,7 +86,7 @@ function screenErrorText(error, fallback) {
 // 수정했습니다.」 · 「최소 출발 인원을 채워야 여행을 확정할 수 있습니다.」)를 그대로 올리지 않는다.
 // 문장은 iOS·안드로이드와 **글자까지 같아야 한다** — 세 구현이 갈리면 같은 실패가 달리 읽힌다.
 const MOYEO_NOTICE_CONFLICT_CODE = '40923';
-const MOYEO_NOTICE_CONFLICT_MESSAGE = '다른 사람이 먼저 이 공지를 고쳤어요. 최신 내용을 불러왔으니 확인하고 다시 저장해주세요.';
+const MOYEO_NOTICE_CONFLICT_MESSAGE = '다른 사람이 먼저 이 공지를 고쳤어요. 최신 내용을 불러왔으니 확인하고 다시 저장해 주세요.';
 function isNoticeConflictError(error) {
   return Boolean(error) && String(error.code ?? '') === MOYEO_NOTICE_CONFLICT_CODE;
 }
@@ -88,7 +99,7 @@ function isTripConfirmShortError(error) {
 function moyeoTripConfirmShortMessage(minimumParticipants) {
   const minimum = Number(minimumParticipants);
   const head = Number.isFinite(minimum) && minimum > 0 ? `최소 출발 인원 ${minimum}명을` : '최소 출발 인원을';
-  return `${head} 채워야 여행을 확정할 수 있어요. 동행자를 더 승인한 뒤 다시 시도해주세요.`;
+  return `${head} 채워야 여행을 확정할 수 있어요. 동행자를 더 승인한 뒤 다시 시도해 주세요.`;
 }
 
 // 「다시 시도」를 보여줄 이유가 있는 실패인가. 403 은 재시도가 뜻이 없다.
@@ -102,11 +113,11 @@ function errorAllowsRetry(error) {
 const MOYEO_PUSH_BLOCK_COPY = {
   // 'prompt' 는 **아직 허용한 적이 없는** 상태다.
   prompt: '탭하면 브라우저에 알림 권한을 요청해요',
-  denied: '브라우저 설정에서 알림 권한을 허용해주세요',
+  denied: '브라우저 설정에서 알림 권한을 허용해 주세요',
   unsupported: '이 브라우저는 웹 알림을 지원하지 않아요',
-  insecure: 'HTTPS 환경에서만 웹 알림을 쓸 수 있어요',
-  unconfigured: 'Firebase Messaging 설정이 필요해요',
-  error: '알림 연결을 확인하지 못했어요. 다시 시도해주세요',
+  insecure: '지금 접속한 주소에서는 알림을 켤 수 없어요',
+  unconfigured: '지금은 알림을 켤 수 없어요. 잠시 후 다시 시도해 주세요',
+  error: '알림 연결을 확인하지 못했어요. 다시 시도해 주세요',
 };
 // 브라우저 알림 권한 상태를 읽는 공용 훅. 29-2 설정 화면이 쓰던 절차를 그대로 함수로 뺐다.
 //
@@ -419,7 +430,7 @@ function moyeoPinDataUri(route) {
 function MiniMap({
   height = 200,
   center = null, markers = null, polyline = null, level = 6,
-  draggablePin = false, onPinMove = null, onMarkerSelect = null,
+  draggablePin = false, onPinMove = null, onMarkerSelect = null, onLiveChange = null,
 }) {
   // 지도 색은 테마 토큰을 쓴다 — 다크 모드에서 지도만 밝게 남으면 앱과 어긋난다.
   const bg = T.mapBg;
@@ -570,6 +581,8 @@ function MiniMap({
     if (pinRef.current) pinRef.current.setPosition(next);
   }, [draggablePin, centerKey, live]);
 
+  React.useEffect(() => { onLiveChange?.(live); }, [live, onLiveChange]);
+
   // 지도를 못 그리는 상태(좌표 없음 · 키 없음 · 캡처 라우트)면 자리 자체를 만들지 않는다.
   if (!canTryLive) return null;
 
@@ -595,6 +608,45 @@ function MiniMap({
     </div>
   );
 }
+
+// ── 모집 날짜 규칙 ── 두 앱(`TripDateRules`)과 같다.
+// 서버가 모집 마감일을 **여행 시작 3일 전까지**만 받으므로, 가장 빠른 출발도 오늘부터 3일 뒤다.
+const TRIP_LEAD_DAYS = 3;
+const TRIP_DATE_TEXT = {
+  start: '3일 뒤부터 선택할 수 있어요',
+  end: '여행 시작 날짜보다 뒤여야 해요',
+  deadline: '여행 시작 3일 전까지 선택할 수 있어요',
+  noDeadline: '고를 수 있는 마감일이 없어요. 여행 시작 날짜를 먼저 바꿔 주세요.',
+  deadlineError: '모집 마감일은 여행 시작 3일 전까지만 정할 수 있어요.',
+};
+
+function dayText(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// 'YYYY-MM-DD' 를 며칠 옮긴다. 형식이 어긋난 값이면 빈 글자다.
+function shiftDay(text, days) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(text || ''))) return '';
+  const [year, month, day] = text.split('-').map(Number);
+  return dayText(new Date(year, month - 1, day + days));
+}
+
+const tripDates = {
+  today: () => dayText(new Date()),
+  earliestStart: () => shiftDay(dayText(new Date()), TRIP_LEAD_DAYS),
+  latestDeadline: (start) => shiftDay(start, -TRIP_LEAD_DAYS),
+  hasDeadline: (start) => shiftDay(start, -TRIP_LEAD_DAYS) >= dayText(new Date()),
+  // 출발을 옮기면 종료일·마감일이 규칙을 벗어날 수 있다 — **어긋나는 것만** 같이 옮긴다.
+  // 연도를 치는 도중의 값(0002년 등)에는 끌려가지 않게, 고를 수 있는 날일 때만 옮긴다.
+  followStart: (start, { endDate, recruitmentDeadlineDate } = {}) => {
+    const next = { startDate: start };
+    if (!shiftDay(start, 0) || start < tripDates.earliestStart()) return next;
+    if (endDate && endDate <= start) next.endDate = shiftDay(start, 1);
+    const limit = tripDates.latestDeadline(start);
+    if (recruitmentDeadlineDate && recruitmentDeadlineDate > limit) next.recruitmentDeadlineDate = limit;
+    return next;
+  },
+};
 
 // Bottom navigation
 function BottomNav({ active = 'home', dark = false, onChange }) {
@@ -696,10 +748,12 @@ function Btn({ children, variant = 'primary', icon, full = false, dark = false, 
     primary: { bg: dark ? T.primary400 : T.primary500, fg: T.textInverse, border: 'transparent' },
     secondary: { bg: 'transparent', fg: dark ? T.text900 : T.text900, border: T.line200 },
     ghost: { bg: 'transparent', fg: dark ? T.primary300 : T.primary600, border: 'transparent' },
-    danger: { bg: T.danger, fg: T.textInverse, border: 'transparent' },
+    danger: { bg: T.dangerFill, fg: '#fff', border: 'transparent' },
     disabled: { bg: T.line100, fg: T.text400, border: 'transparent' },
+    dangerDisabled: { bg: T.line100, fg: T.text500, border: 'transparent' },
   };
-  const s = unavailable ? styles.disabled : styles[variant];
+  const isDanger = variant === 'danger';
+  const s = unavailable ? styles[isDanger ? 'dangerDisabled' : 'disabled'] : styles[variant];
   return (
     <button
       type="button"
@@ -708,12 +762,13 @@ function Btn({ children, variant = 'primary', icon, full = false, dark = false, 
       aria-label={ariaLabel}
       data-testid={testId}
       data-network-action={networkAction ? 'true' : undefined}
+      data-tone={isDanger ? 'danger' : undefined}
       style={{
       height: 48, padding: '0 20px', borderRadius: 12, border: `1px solid ${s.border}`,
       background: s.bg, color: s.fg, fontSize: 14, fontWeight: 600, fontFamily: T.fontStack,
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
       width: full ? '100%' : 'auto', cursor: unavailable ? 'default' : 'pointer',
-      opacity: unavailable ? 0.72 : 1,
+      opacity: unavailable && !isDanger ? 0.72 : 1,
     }}>
       {icon && <Icon name={icon} size={18} color={s.fg}/>}
       {children}
@@ -761,7 +816,7 @@ function Composer({
             data-testid={testId ? `${testId}-over` : undefined}
             style={{
               position: 'absolute', left: 12, bottom: '100%', marginBottom: 4,
-              fontSize: 11, fontWeight: 800, color: T.danger, whiteSpace: 'nowrap',
+              fontSize: 11, fontWeight: 800, color: T.dangerText, whiteSpace: 'nowrap',
               fontVariantNumeric: 'tabular-nums',
             }}
           >{text.length}/{limit} · {over}자 넘었어요</span>
@@ -997,4 +1052,4 @@ function useSheetA11y({ label, labelledBy, onClose } = {}) {
   };
 }
 
-Object.assign(window, { useSheetA11y, MOYEO_FRIEND_REQUEST_GONE_CODES, MOYEO_FRIEND_REQUEST_GONE_MESSAGE, isFriendRequestGone, TouchTarget, Phone, AnimalAvatar, ProgressBar, ImgPlaceholder, MiniMap, BottomNav, Chip, Btn, BearChar, BearGroup, CategoryChip, Composer, isDirectScreenEntry, userFacingError, MOYEO_NETWORK_ERROR_MESSAGE, MOYEO_TOO_MANY_REQUESTS_MESSAGE, MOYEO_FORBIDDEN_MESSAGE, SETTLEMENT_REPORT_GUIDE, SETTLEMENT_REPORT_REASON, screenErrorText, errorAllowsRetry, isMaintenanceError, MOYEO_NOTICE_CONFLICT_CODE, MOYEO_NOTICE_CONFLICT_MESSAGE, isNoticeConflictError, MOYEO_TRIP_CONFIRM_SHORT_CODE, isTripConfirmShortError, moyeoTripConfirmShortMessage, MOYEO_MAINTENANCE_CODE, MOYEO_MAINTENANCE_MESSAGE, MOYEO_PUSH_BLOCK_COPY, useMoyeoPushBlock });
+Object.assign(window, { TRIP_DATE_TEXT, tripDates, useSheetA11y, MOYEO_FRIEND_REQUEST_GONE_CODES, MOYEO_FRIEND_REQUEST_GONE_MESSAGE, isFriendRequestGone, TouchTarget, Phone, AnimalAvatar, ProgressBar, ImgPlaceholder, MiniMap, BottomNav, Chip, Btn, BearChar, BearGroup, CategoryChip, Composer, isDirectScreenEntry, userFacingError, MOYEO_REJECTED_IMAGE_CODES, MOYEO_NETWORK_ERROR_MESSAGE, MOYEO_TOO_MANY_REQUESTS_MESSAGE, MOYEO_FORBIDDEN_MESSAGE, SETTLEMENT_REPORT_GUIDE, SETTLEMENT_REPORT_REASON, screenErrorText, errorAllowsRetry, isMaintenanceError, MOYEO_NOTICE_CONFLICT_CODE, MOYEO_NOTICE_CONFLICT_MESSAGE, isNoticeConflictError, MOYEO_TRIP_CONFIRM_SHORT_CODE, isTripConfirmShortError, moyeoTripConfirmShortMessage, MOYEO_MAINTENANCE_CODE, MOYEO_MAINTENANCE_MESSAGE, MOYEO_PUSH_BLOCK_COPY, useMoyeoPushBlock });
