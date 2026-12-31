@@ -53,6 +53,17 @@
     clearAll();
   }
 
+  // 다른 창이나 앱을 보다가 돌아왔을 때 부른다. 열어 둔 사이 확정되거나 끝난 모임이 옛 모습으로 남지 않게 한다.
+  function useRefreshOnReturn(refresh) {
+    const refreshRef = React.useRef(refresh);
+    refreshRef.current = refresh;
+    React.useEffect(() => {
+      const onVisibility = () => { if (!global.document.hidden) refreshRef.current(); };
+      global.document.addEventListener('visibilitychange', onVisibility);
+      return () => global.document.removeEventListener('visibilitychange', onVisibility);
+    }, []);
+  }
+
   // 화면이 읽는 한 컷. 값이 있으면 요청이 도는 중이어도 항상 'ready' 다 —
   // 갱신 중에 로딩 문구로 덮지 않는다 (R2 · R3).
   // `refreshFailed` 는 「가진 값은 있는데 **다시 받아오는 데 실패**했다」는 뜻이다.
@@ -185,6 +196,9 @@
       return () => { active = false; };
     }, [key, enabled, mode, attempt]);
 
+    // 돌아왔을 때도 재진입과 같은 규칙이다 — 오래된 값만 가진 채로 조용히 갱신한다.
+    useRefreshOnReturn(() => { if (enabled && key) setAttempt((count) => count + 1); });
+
     const reload = React.useCallback(() => {
       forcedRef.current = true;
       setAttempt((count) => count + 1);
@@ -229,6 +243,7 @@
 
   global.MoyeoTabCache = cache;
   global.useTabData = useTabData;
+  global.useRefreshOnReturn = useRefreshOnReturn;
   global.useTabState = useTabState;
   global.useTabScroll = useTabScroll;
 }(window));

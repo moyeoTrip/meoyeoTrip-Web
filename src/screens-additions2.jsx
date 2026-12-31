@@ -32,7 +32,7 @@ function AgeInput({ value, onChange, label, testId }) {
           textAlign: 'right', fontVariantNumeric: 'tabular-nums', padding: 0,
         }}
       />
-      <span style={{ fontSize: 12, color: T.text400 }}>세</span>
+      <span style={{ fontSize: 12, color: T.text500 }}>세</span>
     </div>
   );
 }
@@ -157,7 +157,7 @@ function ScreenCreatePeople({ initialMax = 5 }) {
           <div style={{ marginTop: 16, padding: 14, borderRadius: 12, border: `1px solid ${RF.softLine}`, background: RF.card }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, marginBottom: 9 }}>
               <span>모집 카드에는 이렇게 보여요</span>
-              <span style={{ color: T.text400, fontVariantNumeric: 'tabular-nums' }}>{min} / {max}명 · 최소 충족</span>
+              <span style={{ color: T.text500, fontVariantNumeric: 'tabular-nums' }}>{min} / {max}명 · 최소 충족</span>
             </div>
             <ProgressBar current={min} max={max} min={min}/>
             <div style={{
@@ -216,11 +216,11 @@ function ScreenCreatePeople({ initialMax = 5 }) {
             {ageLimited && (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
                 <AgeInput value={minAge} onChange={setMinAge} label="최소 나이" testId="create-people-age-min"/>
-                <span style={{ fontSize: 13, color: T.text400 }}>~</span>
+                <span style={{ fontSize: 13, color: T.text500 }}>~</span>
                 <AgeInput value={maxAge} onChange={setMaxAge} label="최대 나이" testId="create-people-age-max"/>
               </div>
             )}
-            <div style={{ fontSize: 11, color: ageInvalid ? T.danger : T.text500, marginTop: 7, lineHeight: '16px' }}>
+            <div style={{ fontSize: 11, color: ageInvalid ? T.dangerText : T.text500, marginTop: 7, lineHeight: '16px' }}>
               {ageInvalid
                 ? `최소·최대 모두 ${ROOM_MIN_CONDITION_AGE}~${ROOM_MAX_CONDITION_AGE}세 사이여야 하고, 최소가 최대보다 클 수 없어요.`
                 : ageLimited
@@ -275,7 +275,7 @@ function ScreenCreateDetail() {
   const [feeNotice, setFeeNotice] = React.useState('');
   const changeFee = (next) => {
     const digits = next.replace(/[^0-9]/g, '');
-    if (digits.length !== next.length) setFeeNotice('숫자만 넣을 수 있어요. 쉼표·소수점 없이 원 단위로 적어주세요.');
+    if (digits.length !== next.length) setFeeNotice('숫자만 넣을 수 있어요. 쉼표·소수점 없이 원 단위로 적어 주세요.');
     else if (digits.length > PARTICIPATION_FEE_MAX_DIGITS) setFeeNotice(`참가비는 ${PARTICIPATION_FEE_MAX_DIGITS}자리까지 넣을 수 있어요.`);
     else setFeeNotice('');
     setFee(digits.slice(0, PARTICIPATION_FEE_MAX_DIGITS));
@@ -316,7 +316,7 @@ function ScreenCreateDetail() {
         <AddStepDots active={3}/>
 
         <div style={{ position: 'absolute', top: 148, left: 0, right: 0, bottom: 96, overflow: 'auto', padding: '0 20px 20px' }}>
-          <div style={{ fontSize: 15, fontWeight: 900 }}>어떤 여행인지 알려주세요</div>
+          <div style={{ fontSize: 15, fontWeight: 900 }}>어떤 여행인지 알려 주세요</div>
           <div style={{ fontSize: 12, color: T.text500, marginTop: 6 }}>신청 전에 가장 많이 읽는 부분이에요.</div>
 
           <div style={{ marginTop: 16 }}>
@@ -339,9 +339,9 @@ function ScreenCreateDetail() {
               testId="create-detail-title"
               caption="어떤 사람들과 어떻게 가고 싶은지를 담아요. 채팅방 이름으로도 쓰여요."
             />
-            <div data-testid="create-detail-title-count" style={{ textAlign: 'right', fontSize: 11, color: titleOver ? T.danger : T.text400, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{roomTitle.trim().length}/{ROOM_TITLE_LIMIT}</div>
+            <div data-testid="create-detail-title-count" style={{ textAlign: 'right', fontSize: 11, color: titleOver ? T.dangerText : T.text500, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{roomTitle.trim().length}/{ROOM_TITLE_LIMIT}</div>
             {titleOver && (
-              <div role="alert" style={{ fontSize: 11.5, fontWeight: 800, color: T.danger, marginTop: 4, lineHeight: '16px' }}>
+              <div role="alert" style={{ fontSize: 11.5, fontWeight: 800, color: T.dangerText, marginTop: 4, lineHeight: '16px' }}>
                 모집 이름이 {roomTitle.trim().length}자예요. {ROOM_TITLE_LIMIT}자까지만 저장할 수 있어요 — 먼저 줄여 주세요.
               </div>
             )}
@@ -353,7 +353,7 @@ function ScreenCreateDetail() {
               data-testid="create-detail-intro"
               value={intro}
               onChange={(event) => setIntro(event.target.value)}
-              placeholder="어떤 여행이 될지 한두 줄로 알려주세요."
+              placeholder="어떤 여행이 될지 한두 줄로 알려 주세요."
               style={{
                 width: '100%', minHeight: 96, borderRadius: 12, border: `1px solid ${T.line200}`,
                 background: RF.card, padding: 13, fontSize: 13, lineHeight: '20px', color: T.text900,
@@ -362,7 +362,7 @@ function ScreenCreateDetail() {
             />
             {/* 넘친 글자를 `slice(0, 500)` 으로 말없이 버리고 있었다 — 붙여넣은 소개글이
                 조용히 잘렸다. 자르지 않고 넘친 만큼을 적고 「다음」을 잠근다 (W-17 · W-90). */}
-            <div data-testid="create-detail-intro-count" style={{ textAlign: 'right', fontSize: 11, color: introOver ? T.danger : T.text400, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{intro.length}/{ROOM_INTRO_LIMIT}{introOver ? ` · ${intro.length - ROOM_INTRO_LIMIT}자 넘었어요` : ''}</div>
+            <div data-testid="create-detail-intro-count" style={{ textAlign: 'right', fontSize: 11, color: introOver ? T.dangerText : T.text500, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{intro.length}/{ROOM_INTRO_LIMIT}{introOver ? ` · ${intro.length - ROOM_INTRO_LIMIT}자 넘었어요` : ''}</div>
           </div>
 
           <div style={{ marginTop: 12 }}>
@@ -375,7 +375,7 @@ function ScreenCreateDetail() {
               placeholder="비워 두면 참가비 없음"
               inputMode="numeric"
               testId="create-detail-fee"
-              caption="정하지 않았으면 비워 두세요. 참고용으로만 보여줘요."
+              caption="정하지 않았으면 비워 두세요. 참고용으로만 보여 줘요."
               notice={feeNotice}
               noticeTestId="create-detail-fee-notice"
             />
@@ -545,9 +545,9 @@ function ChatMenuBody() {
           width: '100%', height: 52, border: 'none', background: 'transparent', cursor: 'pointer',
           display: 'flex', alignItems: 'center', gap: 11, padding: '0 20px', fontFamily: T.fontStack, textAlign: 'left',
         }}>
-        <Icon name={icon} size={19} color={danger ? T.danger : T.text700}/>
+        <Icon name={icon} size={19} color={danger ? T.dangerText : T.text700}/>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: danger ? T.danger : T.text900 }}>{label}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: danger ? T.dangerText : T.text900 }}>{label}</div>
           {sub && <div style={{ fontSize: 11, color: T.text500, marginTop: 2 }}>{sub}</div>}
         </div>
         {rightAction ? <span aria-hidden style={{ width: 40, height: 24, flexShrink: 0 }}/> : (right || <Icon name="arrow" size={15} color={T.text400}/>)}
@@ -573,7 +573,7 @@ function ChatMenuBody() {
       // 비워 둔 비용도 모집 상세와 같이 「참가비 없음」이다. 방 정보를 받은 뒤에만 그린다 (QA A-20).
       Number(room.participationFee) > 0 ? `1인 ${Number(room.participationFee).toLocaleString()}원` : '참가비 없음',
       // 취소·확정된 방에 「마감 D-11」을 남기면 아직 모집 중인 것처럼 읽힌다.
-      cancelled ? null : room.status === 'CONFIRMED' ? '여행 확정' : window.MoyeoApi.deadlineLabel(room.recruitmentDDay),
+      cancelled ? null : room.status === 'CONFIRMED' ? window.MoyeoApi.confirmedTripLabel(room) : window.MoyeoApi.deadlineLabel(room.recruitmentDDay),
       room.minimumAge != null && room.maximumAge != null ? `${room.minimumAge}~${room.maximumAge}세` : null,
       { NONE: '성별 무관', MALE_ONLY: '남성만', FEMALE_ONLY: '여성만' }[room.genderRestriction] || null,
     ].filter(Boolean);
@@ -592,7 +592,7 @@ function ChatMenuBody() {
             )}
             {conditions.length > 0 && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-                {conditions.map((condition) => <Chip key={condition} variant={condition.includes('마감') ? 'accent' : condition === '여행 확정' ? 'soft' : 'neutral'}>{condition}</Chip>)}
+                {conditions.map((condition) => <Chip key={condition} variant={condition.includes('마감') ? 'accent' : ['여행 확정', '여행 중', '여행 종료'].includes(condition) ? 'soft' : 'neutral'}>{condition}</Chip>)}
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -602,7 +602,7 @@ function ChatMenuBody() {
           </div>
 
           <div style={{ padding: '16px 20px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 13, fontWeight: 900 }}>동행자 <span style={{ color: T.text400, fontVariantNumeric: 'tabular-nums' }}>{memberList.participantCount}</span></div>
+            <div style={{ fontSize: 13, fontWeight: 900 }}>동행자 <span style={{ color: T.text500, fontVariantNumeric: 'tabular-nums' }}>{memberList.participantCount}</span></div>
             <span style={{ fontSize: 11.5, color: T.text500 }}>최대 {memberList.maxParticipants}명{memberList.waitlistCount ? ` · 대기 ${memberList.waitlistCount}명` : ''}</span>
           </div>
           <div style={{ padding: '0 20px' }}>
@@ -618,9 +618,7 @@ function ChatMenuBody() {
                   disabled={Boolean(member.me)}
                   onClick={() => nav.go('public-profile', { params: { userId: member.userId } })}
                   style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 11, border: 0, background: 'transparent', padding: 0, textAlign: 'left', fontFamily: T.fontStack, cursor: member.me ? 'default' : 'pointer' }}>
-                {member.profileImageUrl
-                  ? <img src={member.profileImageUrl} alt="" style={{ width: 38, height: 38, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-                  : <span style={{ width: 38, height: 38, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={19} color={T.primary600}/></span>}
+                <ProfileAvatar src={member.profileImageUrl} nickname={member.nickname} size={38}/>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text900 }}>{member.nickname}</div>
                   {/* 멤버 목록에는 매너 점수가 없다 — 완료 여행이면 companions 의 mannerRating 으로 채우고,
@@ -675,7 +673,7 @@ function ChatMenuBody() {
               항상 실패하는 버튼을 두지 않는다는 30-2 와 같은 규칙이다.
               차단은 20-1a 멤버 액션에서 한다(대상이 확실한 자리) — 신고와 섞지 않는다. */}
           {!memberList.members.some((member) => member.host && member.me) && (
-            <Row icon="flag" label="이 모임 신고" sub="부적절한 모집 내용을 알려주세요" onClick={() => setReportOpen(true)}/>
+            <Row icon="flag" label="이 모임 신고" sub="부적절한 모집 내용을 알려 주세요" onClick={() => setReportOpen(true)}/>
           )}
 
           <div style={{ height: 8, background: T.bgSubtle, margin: '8px 0' }}/>
@@ -685,12 +683,12 @@ function ChatMenuBody() {
               호스트가 나가면 합류가 아니라 **모임이 끝난다**. 확인 화면(`leave-alert`)은 이미
               호스트·참가자를 갈라 말하는데(`screens-extra.jsx` 「호스트가 나가면 이 모임은 종료돼요」)
               그 앞의 이 줄만 참가자 기준이라 서로 반대되는 말을 했다 (QA MEET-017).
-              안드로이드가 이미 같은 모양이다(`ChangeLogScreens.kt` `if (amHost) "호스트가 나가면 이 모임은 종료돼요"`) —
-              **라벨은 두 쪽 모두 「채팅방 나가기」로 두고 보조 문구만 가른다.** iOS 는 아직 고정 문구다. */}
+              **라벨은 두 쪽 모두 「채팅방 나가기」로 두고 보조 문구만 가른다** — 두 앱과 같다.
+              끝난 여행은 호스트가 나가도 그대로 남으므로 취소된 방과 같은 안내다. */}
           <Row
             icon="close"
             label="채팅방 나가기"
-            sub={cancelled
+            sub={cancelled || window.MoyeoApi.leavesFinishedTrip(room, memberList.members.some((member) => member.host && member.me))
               ? '나가면 지난 대화를 더 볼 수 없어요'
               : (memberList.members.some((member) => member.host && member.me)
                 ? '호스트가 나가면 이 모임은 종료돼요'
@@ -771,7 +769,7 @@ function ScreenMemberActions() {
       setBlockMessage(`${member.nickname}님을 차단했어요.`);
     } catch (error) {
       setBlockState('idle');
-      setBlockError(window.userFacingError(error, '차단하지 못했어요. 잠시 후 다시 시도해주세요.'));
+      setBlockError(window.userFacingError(error, '차단하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     }
   };
   const sendFriendRequest = async () => {
@@ -803,9 +801,7 @@ function ScreenMemberActions() {
           <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px' }}/>
           <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '4px 0 12px' }}>
             {member
-              ? (member.profileImageUrl
-                ? <img src={member.profileImageUrl} alt="" style={{ width: 44, height: 44, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-                : <span style={{ width: 44, height: 44, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={22} color={T.primary600}/></span>)
+              ? <ProfileAvatar src={member.profileImageUrl} nickname={member.nickname} size={44}/>
               : <AnimalAvatar kind="raccoon" size={44} bg={T.primary50}/>}
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14.5, fontWeight: 700 }}>{member?.nickname || ''}</div>
@@ -819,29 +815,29 @@ function ScreenMemberActions() {
             <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: requestState === 'sent' ? T.primary600 : T.text900 }}>{friendLabel}</span>
             {requestState === 'idle' && <Icon name="arrow" size={15} color={T.text400}/>}
           </button>
-          {requestError && <div role="alert" style={{ fontSize: 11.5, color: T.danger, paddingBottom: 8 }}>{requestError}</div>}
+          {requestError && <div role="alert" style={{ fontSize: 11.5, color: T.dangerText, paddingBottom: 8 }}>{requestError}</div>}
           <div style={{ height: 1, background: T.line100 }}/>
           {/* 호스트에게만 보이는 행 — 멤버 시점 시안에서는 이 행이 없다 */}
           <button type="button" data-testid="member-actions-remove" onClick={() => nav.go('member-remove')} style={{ width: '100%', height: 54, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', gap: 11, fontFamily: T.fontStack, cursor: 'pointer', padding: 0 }}>
-            <Icon name="warning" size={19} color={T.danger}/>
-            <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: T.danger }}>내보내기</span>
+            <Icon name="warning" size={19} color={T.dangerText}/>
+            <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: T.dangerText }}>내보내기</span>
             <Icon name="arrow" size={15} color={T.text400}/>
           </button>
-          <div style={{ fontSize: 11, color: T.text400, margin: '6px 0 14px' }}>내보내기는 호스트에게만 보여요.</div>
+          <div style={{ fontSize: 11, color: T.text500, margin: '6px 0 14px' }}>내보내기는 호스트에게만 보여요.</div>
           {/* 차단(POST users/me/blocks/{userId})은 대상이 확실한 이 경로에서만 열어둔다.
               신고는 멤버 접수 API 가 없어 30-2 시트(피드 전용)로 보내지 않고 문의 안내를 띄운다. */}
           {member && (
             <>
               <div style={{ height: 1, background: T.line100 }}/>
               <button type="button" data-testid="member-actions-block" disabled={blockState !== 'idle'} onClick={blockMember} style={{ width: '100%', height: 54, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', gap: 11, fontFamily: T.fontStack, cursor: blockState === 'idle' ? 'pointer' : 'default', padding: 0 }}>
-                <Icon name="close" size={19} color={T.danger}/>
-                <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: blockState === 'done' ? T.text500 : T.danger }}>
+                <Icon name="close" size={19} color={T.dangerText}/>
+                <span style={{ flex: 1, textAlign: 'left', fontSize: 14, fontWeight: 600, color: blockState === 'done' ? T.text500 : T.dangerText }}>
                   {blockState === 'done' ? '차단했어요' : blockState === 'sending' ? '차단 중...' : '차단하기'}
                 </span>
                 {blockState === 'idle' && <Icon name="arrow" size={15} color={T.text400}/>}
               </button>
               {blockMessage && <div role="status" data-testid="member-actions-block-done" style={{ fontSize: 11.5, color: T.text500, paddingBottom: 8 }}>{blockMessage}</div>}
-              {blockError && <div role="alert" style={{ fontSize: 11.5, color: T.danger, paddingBottom: 8 }}>{blockError}</div>}
+              {blockError && <div role="alert" style={{ fontSize: 11.5, color: T.dangerText, paddingBottom: 8 }}>{blockError}</div>}
               <div style={{ height: 1, background: T.line100 }}/>
               <button type="button" data-testid="member-actions-report" disabled={reportRoomId == null} onClick={() => setReportOpen(true)} style={{ width: '100%', height: 54, border: 0, background: 'transparent', display: 'flex', alignItems: 'center', gap: 11, fontFamily: T.fontStack, cursor: reportRoomId == null ? 'default' : 'pointer', padding: 0 }}>
                 <Icon name="flag" size={19} color={T.text700}/>
@@ -908,14 +904,16 @@ function ScreenMemberRemove() {
         {/* 이전 화면(20-1)이 딤 아래에 그대로 깔려 있어야 시트가 "위에 떠 있다"고 읽힌다 (changeLog14) */}
         <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}><ChatMenuBody/></div>
         <div style={{ position: 'absolute', inset: 0, background: T.bgOverlay }}/>
-        <div {...sheet.rootProps} data-testid="member-remove-sheet" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: T.bgRaised, borderRadius: '24px 24px 0 0', padding: '10px 20px 32px', boxShadow: T.l3 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px' }}/>
+        <div {...sheet.rootProps} data-testid="member-remove-sheet" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: T.bgRaised, borderRadius: '24px 24px 0 0', padding: '10px 20px 32px', boxShadow: T.l3, maxHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 14px', flexShrink: 0 }}/>
           <div style={{ fontSize: 17, fontWeight: 700 }}>멤버 내보내기</div>
           <div style={{ fontSize: 12, color: T.text500, marginTop: 4 }}>내보낸 자리는 대기 큐에서 자동으로 채워져요.</div>
 
+          {/* 자판이 열려 자리가 모자라면 가운데만 굴러가고 아래 버튼은 늘 보인다 (QA A-96) */}
+          <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginTop: 16, padding: 12, borderRadius: 12, background: T.bgSubtle }}>
             {member?.userId
-              ? <ProfileAvatar src={member.profileImageUrl} size={40}/>
+              ? <ProfileAvatar src={member.profileImageUrl} nickname={member.nickname} size={40}/>
               : <AnimalAvatar kind="raccoon" size={40} bg={T.primary50}/>}
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13.5, fontWeight: 700 }}>{member?.nickname || ''}</div>
@@ -923,16 +921,16 @@ function ScreenMemberRemove() {
             </div>
           </div>
 
-          <div style={{ fontSize: 13, fontWeight: 600, margin: '18px 0 8px' }}>내보내는 사유 <span style={{ color: T.danger }}>*</span></div>
+          <div style={{ fontSize: 13, fontWeight: 600, margin: '18px 0 8px' }}>내보내는 사유 <span style={{ color: T.dangerText }}>*</span></div>
           <textarea
             data-testid="member-remove-reason"
             value={reason}
             maxLength={200}
             onChange={(event) => setReason(event.target.value)}
-            placeholder="사유를 남겨주세요. 상대에게 알림으로 그대로 전달돼요. (10자 이상)"
+            placeholder="사유를 남겨 주세요. 상대에게 알림으로 그대로 전달돼요. (10자 이상)"
             style={{ width: '100%', height: 84, resize: 'none', borderRadius: 12, border: `1px solid ${T.line200}`, background: 'transparent', padding: 12, fontSize: 13, color: T.text900, lineHeight: '20px', fontFamily: T.fontStack, boxSizing: 'border-box' }}
           />
-          <div style={{ textAlign: 'right', fontSize: 11, color: T.text400, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{reason.length}/200</div>
+          <div style={{ textAlign: 'right', fontSize: 11, color: T.text500, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{reason.length}/200</div>
 
           <div style={{ marginTop: 10, borderRadius: 12, background: T.bgSubtle, padding: 14 }}>
             {[
@@ -946,9 +944,10 @@ function ScreenMemberRemove() {
               </div>
             ))}
           </div>
+          </div>
 
           {submitError && (
-            <div role="alert" data-testid="member-remove-error" style={{ marginTop: 12, padding: '11px 13px', borderRadius: 12, border: `1px solid ${T.danger}`, fontSize: 12.5, lineHeight: '19px', color: T.danger }}>{submitError}</div>
+            <div role="alert" data-testid="member-remove-error" style={{ marginTop: 12, padding: '11px 13px', borderRadius: 12, border: `1px solid ${T.danger}`, fontSize: 12.5, lineHeight: '19px', color: T.dangerText }}>{submitError}</div>
           )}
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 18 }}>
@@ -1142,7 +1141,7 @@ function ScreenFriends() {
         border: 0, background: 'transparent', padding: 0, textAlign: 'left',
         fontFamily: T.fontStack, cursor: item.user?.userId == null ? 'default' : 'pointer',
       }}>
-      <ServerAvatar src={item.user?.profileImageUrl}/>
+      <ProfileAvatar src={item.user?.profileImageUrl} nickname={item.user?.nickname} size={44}/>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text900 }}>{item.user?.nickname}</div>
         {sub && <div style={{ fontSize: 11.5, color: T.text500, marginTop: 3 }}>{sub}</div>}
@@ -1158,11 +1157,6 @@ function ScreenFriends() {
     });
     nav.go('friend-manage');
   };
-  const ServerAvatar = ({ src, size = 44 }) => (
-    src
-      ? <img src={src} alt="" style={{ width: size, height: size, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-      : <span style={{ width: size, height: size, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={Math.round(size * 0.5)} color={T.primary600}/></span>
-  );
 
   if (serverData) {
     const mineList = serverData.mine;
@@ -1188,7 +1182,7 @@ function ScreenFriends() {
               return (
                 <button key={t.id} type="button" onClick={() => setTab(t.id)} style={{ padding: '12px 0', marginBottom: -1, border: 'none', background: 'transparent', cursor: 'pointer', borderBottom: on ? `2px solid ${T.primary500}` : '2px solid transparent', fontFamily: T.fontStack }}>
                   <span style={{ fontSize: 13.5, fontWeight: 800, color: on ? T.primary600 : T.text500 }}>{t.label}</span>
-                  <span style={{ fontSize: 12, color: on ? T.primary500 : T.text400, marginLeft: 4, fontVariantNumeric: 'tabular-nums' }}>{t.count}</span>
+                  <span style={{ fontSize: 12, color: on ? T.primary500 : T.text500, marginLeft: 4, fontVariantNumeric: 'tabular-nums' }}>{t.count}</span>
                 </button>
               );
             })}
@@ -1202,14 +1196,14 @@ function ScreenFriends() {
             {/* 수락·거절·취소가 실패했을 때 같은 자리에서 알린다. 조용히 삼키면 버튼이
                 눌리지 않은 것으로 읽힌다 (QA SOCIAL-010). */}
             {requestError && (
-              <div role="alert" data-testid="friends-request-error" style={{ margin: '4px 20px 8px', padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, fontSize: 12, lineHeight: '18px', color: T.danger }}>{requestError}</div>
+              <div role="alert" data-testid="friends-request-error" style={{ margin: '4px 20px 8px', padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, fontSize: 12, lineHeight: '18px', color: T.dangerText }}>{requestError}</div>
             )}
             {tab === 'received' && receivedList.length > 0 && (
               <div style={{ padding: '10px 20px 4px', fontSize: 11.5, color: T.text500 }}>거절해도 상대방에게는 알려지지 않아요.</div>
             )}
             {list.length === 0 && (
               <div style={{ padding: '48px 20px', textAlign: 'center', color: T.text500, fontSize: 13 }}>
-                {tab === 'mine' ? '아직 친구가 없어요. 여행에서 만난 친구에게 신청해보세요!' : tab === 'received' ? '받은 친구 신청이 없어요.' : '보낸 친구 신청이 없어요.'}
+                {tab === 'mine' ? '아직 친구가 없어요. 여행에서 만난 친구에게 신청해 보세요!' : tab === 'received' ? '받은 친구 신청이 없어요.' : '보낸 친구 신청이 없어요.'}
               </div>
             )}
             {tab === 'mine' && mineList.map((item) => (
@@ -1238,7 +1232,7 @@ function ScreenFriends() {
               <Icon name="bookmark" size={16} color={T.primary700}/>
               <div style={{ flex: 1, fontSize: 11.5, lineHeight: '17px', color: T.primary700 }}>
                 함께 여행한 친구는 <b>친구가 아니어도 도감에 남아요.</b> 친구 신청은 피드를 구독하고 싶을 때만 하면 돼요.
-                <span onClick={() => nav.go('dex')} style={{ display: 'block', marginTop: 6, fontWeight: 800, cursor: 'pointer' }}>도감 열어보기 →</span>
+                <span onClick={() => nav.go('dex')} style={{ display: 'block', marginTop: 6, fontWeight: 800, cursor: 'pointer' }}>도감 열어 보기 →</span>
               </div>
             </div>
           </div>
@@ -1271,12 +1265,15 @@ function ScreenTripMessage() {
   // companions 가 409 라 화면이 통째로 비었다 — "동행자가 없다"로 잘못 읽힌다.
   // MoyeoApi.completedTripRoomId 가 고른 방을 검사하고, 아니면 가장 최근에 다녀온 여행으로 바꾼다.
   const [roomId, setRoomId] = React.useState(null);
+  // 「다시 시도」는 방 찾기부터 다시 한다 — 방을 못 찾아 실패했으면 동행자만 다시 물을 수 없다.
+  const [reloadKey, setReloadKey] = React.useState(0);
   // 여행 요약의 `coursePublicationAvailable`. 서버가 아직 이 필드를 안 주면 true 로 본다.
   // 로그인 전(프로토타입 모드)에는 판정할 방이 없으므로 예전처럼 그대로 둔다.
   const [canPublishCourse, setCanPublishCourse] = React.useState(!liveMode);
   React.useEffect(() => {
     if (!liveMode) { setRoomId(null); setCanPublishCourse(true); return undefined; }
     let active = true;
+    setCompanionsState('loading');
     window.MoyeoApi.completedTripRoom()
       .then((room) => {
         if (!active) return;
@@ -1290,7 +1287,7 @@ function ScreenTripMessage() {
       })
       .catch(() => { if (active) { setRoomId(null); setCanPublishCourse(false); setCompanionsState('failed'); } });
     return () => { active = false; };
-  }, [liveMode]);
+  }, [liveMode, reloadKey]);
   const [companions, setCompanions] = React.useState(null);
   const [drafts, setDrafts] = React.useState({});
   // 매너 점수 초안 — userId → 1~5. 서버가 이미 받은 점수가 있으면 그 값으로 시작한다.
@@ -1302,7 +1299,6 @@ function ScreenTripMessage() {
   // 로그인 상태면 방을 찾는 동안에도 '불러오는 중'이다 — 잠깐이라도 '친구가 없어요'가 뜨면
   // 사용자는 그것을 사실로 읽는다.
   const [companionsState, setCompanionsState] = React.useState(liveMode ? 'loading' : 'empty');
-  const [reloadKey, setReloadKey] = React.useState(0);
   React.useEffect(() => {
     if (!liveMode) { setCompanionsState('empty'); return undefined; }
     // 아직 방을 찾는 중이면(null) 로딩을 유지한다. 다녀온 여행이 하나도 없으면 빈 상태다.
@@ -1328,6 +1324,14 @@ function ScreenTripMessage() {
     return () => { active = false; };
   }, [liveMode, roomId, reloadKey]);
   const serverMode = Array.isArray(companions) && companions.length > 0;
+  // 저장하지 않은 점수나 한 줄이 있으면 나가기 전에 한 번 묻는다 (QA A-73).
+  const hasUnsaved = serverMode && companions.some((item) => (
+    (drafts[item.userId] || '').trim() !== (item.oneLineReview || '')
+    || (scores[item.userId] || 0) !== (item.mannerScore || 0)
+  ));
+  const [pendingLeave, setPendingLeave] = React.useState(null);
+  const leaveSheet = window.useSheetA11y({ label: '여행 마무리 그만두기 확인', onClose: () => setPendingLeave(null) });
+  const requestLeave = (leave) => { if (hasUnsaved) setPendingLeave(() => leave); else leave(); };
   // PUT companions/{userId}/review 는 { mannerScore: 1~5, oneLineReview } 를 받는다.
   // mannerScore 가 **필수**인데 예전 27-1 에는 별점 UI 가 한 픽셀도 없어서, 이미 점수가 있는
   // 동행자(재편집)만 저장하고 첫 평가는 화면에만 남겼다 — 그래서 앱 곳곳의 `매너 4.7` 을
@@ -1338,6 +1342,12 @@ function ScreenTripMessage() {
   // 사용자가 매기지 않은 매너 점수가 상대에게 남는다.
   const saveReviews = async () => {
     if (!serverMode || saving) { nav.go('dex'); return; }
+    // 서버는 점수 없는 평가를 받지 않는다. 한 줄만 쓴 사람을 말없이 건너뛰면 쓴 글이 사라진다 (앱과 같은 문구).
+    const withoutScore = companions.filter((item) => (drafts[item.userId] || '').trim() && !scores[item.userId]);
+    if (withoutScore.length > 0) {
+      setSaveError(`${withoutScore.map((item) => item.nickname).join(', ')}님에게 남길 한 줄이 있는데 매너 점수를 아직 안 매겼어요. 점수를 매겨야 함께 저장돼요.`);
+      return;
+    }
     setSaving(true);
     setSaveError('');
     const savable = companions.filter((item) => {
@@ -1350,30 +1360,30 @@ function ScreenTripMessage() {
     let failed = 0;
     for (const item of savable) {
       try {
-        await window.MoyeoApi.reviewCompanion(roomId, item.userId, {
-          mannerScore: scores[item.userId],
-          oneLineReview: drafts[item.userId] || null,
-        });
+        const saved = { mannerScore: scores[item.userId], oneLineReview: (drafts[item.userId] || '').trim() || null };
+        await window.MoyeoApi.reviewCompanion(roomId, item.userId, saved);
+        setCompanions((current) => current.map((mate) => (mate.userId === item.userId ? { ...mate, ...saved, reviewed: true } : mate)));
       } catch (_) { failed += 1; }
     }
     setSaving(false);
     // 조용히 넘어가면 "남겼다"고 착각한다 — 실패한 사람 수를 말하고 화면에 머문다.
-    if (failed > 0) { setSaveError(`${failed}명에게는 남기지 못했어요. 다시 시도해주세요.`); return; }
+    if (failed > 0) { setSaveError(`${failed}명에게는 남기지 못했어요. 다시 시도해 주세요.`); return; }
     nav.go('dex');
   };
 
   return (
     <Phone>
       <div style={{ height: '100%', background: RF.bg, paddingTop: 46, position: 'relative' }}>
-        <Header title="여행 마무리" left center onBack={nav.back}/>
+        <Header title="여행 마무리" left center onBack={() => requestLeave(nav.back)}/>
 
         <div style={{ position: 'absolute', top: 78, left: 0, right: 0, bottom: 96, overflow: 'auto', padding: '10px 20px 20px' }}>
-          <div style={{ fontSize: 17, fontWeight: 900, lineHeight: '25px' }}>함께 걸어준 친구들에게<br/>한 줄 남겨볼까요?</div>
+          {/* 메시지를 남길 친구가 없으면 묻는 말과 설명을 두지 않고 도감으로만 보낸다 — 두 앱과 같다. */}
+          {serverMode && <div style={{ fontSize: 17, fontWeight: 900, lineHeight: '25px' }}>함께 걸어 준 친구들,<br/>어떠셨어요?</div>}
           {/* 기획 27-1 의 안내 문구를 그대로 옮긴다 — 매너 점수가 어디에 쓰이는지 말해야
               사람들이 점수를 매긴다 (ATTACH-COMPOSER-CANON §6-2). */}
-          <div style={{ fontSize: 12, color: T.text500, marginTop: 8, lineHeight: '18px' }}>
+          {serverMode && <div style={{ fontSize: 12, color: T.text500, marginTop: 8, lineHeight: '18px' }}>
             매너 점수는 <b>다음 모임의 호스트</b>가 보고, 한 줄 메시지는 상대방의 <b>도감 카드 뒷면</b>에 적혀요.
-          </div>
+          </div>}
 
           {serverMode && (
           <div data-testid="trip-message-live" style={{ marginTop: 16, display: 'grid', gap: 10 }}>
@@ -1387,7 +1397,7 @@ function ScreenTripMessage() {
                   background: done ? T.primary50 : RF.card, padding: 13,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <ProfileAvatar src={mate.profileImageUrl} size={40}/>
+                    <ProfileAvatar src={mate.profileImageUrl} nickname={mate.nickname} size={40}/>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mate.nickname}</div>
                       <div style={{ fontSize: 11, color: T.text500, marginTop: 2 }}>{mate.reviewed ? '메시지를 남겼어요' : '아직 안 남겼어요'}</div>
@@ -1408,14 +1418,14 @@ function ScreenTripMessage() {
                       onPick={(next) => setScores((current) => ({ ...current, [mate.userId]: next }))}
                     />
                     <div style={{ flex: 1 }}/>
-                    <span style={{ fontSize: 11, color: T.text400 }}>{score ? `${score}점` : '눌러서 매겨요'}</span>
+                    <span style={{ fontSize: 11, color: T.text500 }}>{score ? `${score}점` : '눌러서 매겨요'}</span>
                   </div>
                   <textarea
                     value={draft}
                     maxLength={40}
                     data-testid={`companion-review-${mate.userId}`}
                     onChange={(event) => setDrafts((current) => ({ ...current, [mate.userId]: event.target.value }))}
-                    placeholder="한 줄 메시지를 남겨주세요 (최대 40자)"
+                    placeholder="한 줄 메시지를 남겨 주세요 (최대 40자)"
                     aria-label={`${mate.nickname} 한 줄 메시지`}
                     style={{
                       width: '100%', marginTop: 10, minHeight: 44, resize: 'none', boxSizing: 'border-box',
@@ -1458,16 +1468,17 @@ function ScreenTripMessage() {
           </div>
           )}
 
-          <div style={{ marginTop: 16 }}>
-            <AddInfoBanner>
-              메시지를 남기면 서로의 도감 카드가 완성돼요. 가끔 도감을 펼쳐 보면 그날의 여행이 다시 떠올라요.
-            </AddInfoBanner>
-          </div>
+          {serverMode && (
+            <div style={{ marginTop: 16 }}>
+              <AddInfoBanner>메시지를 남기면 서로의 도감 카드가 완성돼요.</AddInfoBanner>
+            </div>
+          )}
 
           {/* 27-4 코스 평가 — 14 코스 상세가 보여주는 평점을 만드는 **유일한** 자리다.
               여기서 권하지 않으면 아무도 평가하지 않아 평점이 영원히 비어 있다
               (막다른 길을 고치면서 새 막다른 길을 만든 적이 있다 — 정본 §6-4). */}
-          <button type="button" data-testid="trip-message-course-rating" onClick={() => nav.go('course-rating')} style={{
+          {/* 다녀온 여행이 없으면 평가할 코스도 없다 — 눌러도 갈 곳 없는 줄을 두지 않는다. */}
+          {(!liveMode || roomId) && <button type="button" data-testid="trip-message-course-rating" onClick={() => requestLeave(() => nav.go('course-rating'))} style={{
             width: '100%', marginTop: 14, padding: 13, borderRadius: 12, border: `1px solid ${RF.softLine}`,
             background: RF.card, display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer',
             fontFamily: T.fontStack, textAlign: 'left',
@@ -1479,16 +1490,16 @@ function ScreenTripMessage() {
               다녀온 <b>코스</b>는 어떠셨어요?
             </div>
             <span style={{ fontSize: 12, fontWeight: 800, color: T.primary600 }}>코스 평가 →</span>
-          </button>
+          </button>}
 
           <div style={{ marginTop: 10, padding: 13, borderRadius: 12, border: `1px solid ${RF.softLine}`, background: RF.card, display: 'flex', alignItems: 'center', gap: 11 }}>
             <div style={{ width: 38, height: 38, borderRadius: 11, background: T.primary50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="feed" size={18} color={T.primary600}/>
             </div>
             <div style={{ flex: 1, fontSize: 12, color: T.text700, lineHeight: '17px' }}>
-              경로가 담긴 <b>피드</b>도 이어서 써볼까요?
+              경로가 담긴 <b>피드</b>도 이어서 써 볼까요?
             </div>
-            <span onClick={() => nav.go('feed-write-1')} style={{ fontSize: 12, fontWeight: 800, color: T.primary600, cursor: 'pointer' }}>피드 쓰기 →</span>
+            <span onClick={() => requestLeave(() => nav.go('feed-write-1'))} style={{ fontSize: 12, fontWeight: 800, color: T.primary600, cursor: 'pointer' }}>피드 쓰기 →</span>
           </div>
 
           {/* 호스트에게만 — 다녀온 코스를 다른 여행자에게 열어두는 선택. 한 번만 조용히 권한다.
@@ -1499,20 +1510,32 @@ function ScreenTripMessage() {
               <Icon name="map" size={18} color={T.primary600}/>
             </div>
             <div style={{ flex: 1, fontSize: 12, color: T.text700, lineHeight: '17px' }}>
-              이 <b>코스</b>를 다른 여행자에게 열어둘 수도 있어요
+              이 <b>코스</b>를 다른 여행자에게 열어 둘 수도 있어요
             </div>
-            <span onClick={() => nav.go('course-publish')} style={{ fontSize: 12, fontWeight: 800, color: T.primary600, cursor: 'pointer' }}>코스 공개 →</span>
+            <span onClick={() => requestLeave(() => nav.go('course-publish'))} style={{ fontSize: 12, fontWeight: 800, color: T.primary600, cursor: 'pointer' }}>코스 공개 →</span>
           </div>
           )}
         </div>
 
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '10px 20px 28px', background: RF.card, borderTop: `1px solid ${RF.softLine}` }}>
-          {saveError && <div role="alert" data-testid="trip-message-error" style={{ fontSize: 11.5, color: T.danger, marginBottom: 7 }}>{saveError}</div>}
+          {saveError && <div role="alert" data-testid="trip-message-error" style={{ fontSize: 11.5, color: T.dangerText, marginBottom: 7 }}>{saveError}</div>}
           <div style={{ display: 'flex', gap: 8 }}>
-            <Btn variant="ghost" onClick={() => nav.go('dex')}>나중에</Btn>
-            <div style={{ flex: 1 }}><Btn variant="primary" full disabled={saving} networkAction testId="trip-message-save" onClick={saveReviews}>메시지 남기고 도감 보기</Btn></div>
+            {serverMode && <Btn variant="ghost" onClick={() => requestLeave(() => nav.go('dex'))}>나중에</Btn>}
+            <div style={{ flex: 1 }}><Btn variant="primary" full disabled={saving} networkAction={serverMode} testId="trip-message-save" onClick={saveReviews}>{serverMode ? '메시지 남기고 도감 보기' : '도감 보기'}</Btn></div>
           </div>
         </div>
+        {pendingLeave && (
+          <div {...leaveSheet.rootProps} data-testid="trip-message-leave-dialog" style={{ position: 'absolute', inset: 0, background: T.bgOverlay, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, zIndex: 20 }}>
+            <div style={{ width: '100%', maxWidth: 320, background: T.bgRaised, borderRadius: 20, padding: 22, boxShadow: T.l3 }}>
+              <div style={{ fontSize: 17, fontWeight: 900, lineHeight: '24px' }}>여행 마무리를 그만할까요?</div>
+              <div style={{ fontSize: 12.5, color: T.text500, marginTop: 10, lineHeight: '19px' }}>작성 중인 내용이 사라져요.</div>
+              <div style={{ marginTop: 18, display: 'flex', gap: 8 }}>
+                <Btn variant="ghost" testId="trip-message-leave-confirm" style={{ color: T.dangerText }} onClick={() => { setPendingLeave(null); pendingLeave(); }}>나가기</Btn>
+                <div style={{ flex: 1 }}><Btn variant="primary" full testId="trip-message-leave-stay" style={{ background: T.primary600Fill, borderColor: T.primary600Fill }} onClick={() => setPendingLeave(null)}>계속 작성</Btn></div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Phone>
   );
@@ -1531,7 +1554,7 @@ function ScreenTripMessage() {
 function ScreenReportSheet() {
   const nav = window.useNav ? window.useNav() : { go: () => {}, back: () => {} };
   // 시트 접근성은 공용 훅 한 곳에서 본다 (QA ENV-007 · shared.jsx `useSheetA11y`).
-  const reportSheet = window.useSheetA11y({ label: '신고 사유를 알려주세요', onClose: nav.back });
+  const reportSheet = window.useSheetA11y({ label: '신고 사유를 알려 주세요', onClose: nav.back });
   const liveMode = window.MoyeoApi?.live();
   // 진입은 23 피드 상세의 신고 버튼이다 — 대상 피드는 selectFeed 로 정해져 있다.
   const feedId = liveMode ? window.MoyeoApi.selectedFeedId() : null;
@@ -1609,7 +1632,7 @@ function ScreenReportSheet() {
         blocked = 'done';
       } catch (error) {
         blocked = 'failed';
-        blockError = window.userFacingError(error, '차단하지 못했어요. 잠시 후 다시 시도해주세요.');
+        blockError = window.userFacingError(error, '차단하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
     }
     setSubmitting(false);
@@ -1627,9 +1650,10 @@ function ScreenReportSheet() {
         <div {...reportSheet.rootProps} data-testid="report-sheet" style={{
           position: 'absolute', left: 0, right: 0, bottom: 0,
           background: T.bgRaised, borderRadius: '24px 24px 0 0', padding: '10px 20px 32px', boxShadow: T.l3,
+          maxHeight: '100%', display: 'flex', flexDirection: 'column',
         }}>
-          <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 16px' }}/>
-          <div style={{ fontSize: 15, fontWeight: 900 }}>신고 사유를 알려주세요</div>
+          <div style={{ width: 36, height: 4, borderRadius: 999, background: T.line300, margin: '0 auto 16px', flexShrink: 0 }}/>
+          <div style={{ fontSize: 15, fontWeight: 900 }}>신고 사유를 알려 주세요</div>
           {children}
         </div>
       </div>
@@ -1647,7 +1671,7 @@ function ScreenReportSheet() {
           <div style={{ fontSize: 13, color: T.text700, marginTop: 6, lineHeight: '20px' }}>{feed.author?.nickname}님을 차단했어요.</div>
         )}
         {result.blocked === 'failed' && (
-          <div role="alert" style={{ fontSize: 12.5, color: T.danger, marginTop: 6, lineHeight: '19px' }}>{result.blockError}</div>
+          <div role="alert" style={{ fontSize: 12.5, color: T.dangerText, marginTop: 6, lineHeight: '19px' }}>{result.blockError}</div>
         )}
         <div style={{ marginTop: 18 }}><Btn variant="secondary" full onClick={nav.back}>닫기</Btn></div>
       </>)
@@ -1674,6 +1698,8 @@ function ScreenReportSheet() {
 
   return (
     sheet(<>
+      {/* 자판이 열려 자리가 모자라면 가운데만 굴러가고 아래 버튼은 늘 보인다 (QA A-96) */}
+      <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }}>
       {/* 어떤 피드를 신고하는지 — 서버에서 받은 그 피드다 */}
       <div style={{ marginTop: 12, padding: 11, borderRadius: 10, background: T.bgSubtle, border: `1px solid ${RF.softLine}`, display: 'flex', gap: 9, alignItems: 'center' }}>
         <Icon name="feed" size={15} color={T.text500}/>
@@ -1716,7 +1742,7 @@ function ScreenReportSheet() {
         <textarea
           value={details}
           onChange={(event) => setDetails(event.target.value.slice(0, DETAILS_LIMIT))}
-          placeholder="어떤 점이 문제인지 알려주세요 (선택)"
+          placeholder="어떤 점이 문제인지 알려 주세요 (선택)"
           aria-label="신고 상세"
           data-testid="report-details"
           maxLength={DETAILS_LIMIT}
@@ -1726,7 +1752,7 @@ function ScreenReportSheet() {
             border: `1px solid ${RF.softLine}`, background: RF.bg, color: T.text900,
             fontSize: 13, lineHeight: '19px', fontFamily: T.fontStack, boxSizing: 'border-box',
           }}/>
-        <div style={{ fontSize: 11, color: T.text400, textAlign: 'right', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+        <div style={{ fontSize: 11, color: T.text500, textAlign: 'right', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
           {details.length} / {DETAILS_LIMIT}
         </div>
       </div>
@@ -1756,8 +1782,9 @@ function ScreenReportSheet() {
           {' '}주고받은 친구 신청은 취소되고, 친구였다면 친구 관계도 끊어져요.
         </div>
       )}
+      </div>
 
-      {submitError && <div role="alert" data-testid="report-error" style={{ fontSize: 11.5, color: T.danger, marginTop: 8 }}>{submitError}</div>}
+      {submitError && <div role="alert" data-testid="report-error" style={{ fontSize: 11.5, color: T.dangerText, marginTop: 8 }}>{submitError}</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
         <Btn variant="ghost" onClick={nav.back}>취소</Btn>
         <div style={{ flex: 1 }}><Btn variant="danger" full disabled={submitting} networkAction testId="report-submit" onClick={submit}>{submitting ? '접수 중...' : '신고하기'}</Btn></div>
@@ -1828,9 +1855,7 @@ function ScreenBlocked() {
           </div>
           {status === 'done' && list.map((item) => (
               <div key={item.userId} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px' }}>
-                {item.profileImageUrl
-                  ? <img src={item.profileImageUrl} alt="" style={{ width: 42, height: 42, borderRadius: 999, objectFit: 'cover', background: T.bgSubtle }}/>
-                  : <span style={{ width: 42, height: 42, borderRadius: 999, background: T.bgSubtle, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={20} color={T.text500}/></span>}
+                <ProfileAvatar src={item.profileImageUrl} nickname={item.nickname} size={42}/>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 800 }}>{item.nickname}</div>
                   <div style={{ fontSize: 11, color: T.text500, marginTop: 3 }}>{window.MoyeoApi.formatRelative(item.blockedAt)} 차단</div>
@@ -1840,7 +1865,7 @@ function ScreenBlocked() {
           ))}
           {/* 목록이 있을 때만 남기는 안내다 — 풀 대상이 없는 화면에서 "해제 전에 확인해요" 는 말이 안 된다. */}
           {status === 'done' && list.length > 0 && (
-            <div style={{ margin: '16px 20px 0', fontSize: 11, color: T.text400, lineHeight: '17px' }}>
+            <div style={{ margin: '16px 20px 0', fontSize: 11, color: T.text500, lineHeight: '17px' }}>
               차단을 해제하면 서로의 모집·피드를 다시 볼 수 있어요. 해제 전에 한 번 더 확인해요.
             </div>
           )}
@@ -2002,7 +2027,7 @@ function ScreenCoursePublish() {
             />
             {/* 남은 글자 수는 iOS `Changelog02To05Screens.titleLimit` · 안드 `COURSE_PUBLISH_TITLE_MAX` 와
                 같은 문구로 보여 준다 — 세 플랫폼에서 같은 자리에 같은 말이 뜨게 한다. */}
-            <div data-testid="course-publish-title-count" style={{ fontSize: 11, color: T.text400, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
+            <div data-testid="course-publish-title-count" style={{ fontSize: 11, color: T.text500, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
               {title.length}/{COURSE_PUBLISH_TITLE_LIMIT} · 공개 코스 목록에 이 이름이 보여요
             </div>
           </div>
@@ -2044,7 +2069,7 @@ function ScreenCoursePublish() {
           <div style={{ marginTop: 16, padding: 13, borderRadius: 12, background: T.warningBg, border: `1px solid ${T.warningBg}`, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
             <Icon name="lock" size={16} color={T.warningText}/>
             <div style={{ flex: 1, fontSize: 12, lineHeight: '18px', color: T.warningText }}>
-              한 번 공개한 코스는 <b>다시 내릴 수 없어요.</b> 다른 여행자가 이 코스로 모집을 열거나 찜해둘 수 있기 때문이에요.
+              한 번 공개한 코스는 <b>다시 내릴 수 없어요.</b> 다른 여행자가 이 코스로 모집을 열거나 찜해 둘 수 있기 때문이에요.
             </div>
           </div>
 
@@ -2075,12 +2100,12 @@ function ScreenCoursePublish() {
               </div>
               <div style={{ fontSize: 17, fontWeight: 900, lineHeight: '24px' }}>한 번 공개하면<br/>다시 내릴 수 없어요</div>
               <div style={{ fontSize: 12.5, color: T.text500, marginTop: 10, lineHeight: '19px' }}>
-                공개한 코스는 비공개로 되돌릴 수 없어요. 다른 여행자가 이 코스로 모집을 열거나 찜해두기 때문이에요. 정말 공개할까요?
+                공개한 코스는 비공개로 되돌릴 수 없어요. 다른 여행자가 이 코스로 모집을 열거나 찜해 두기 때문이에요. 정말 공개할까요?
               </div>
               <div style={{ marginTop: 14, padding: 11, borderRadius: 10, background: T.bgSubtle, fontSize: 11.5, color: T.text700, lineHeight: '17px' }}>
                 코스명 · 경로 · 한 줄 소개가 공개돼요. <b>채팅 내용과 사진은 공개되지 않아요.</b>
               </div>
-              {publishError && <div role="alert" data-testid="course-publish-error" style={{ marginTop: 12, fontSize: 11.5, color: T.danger, lineHeight: '17px' }}>{publishError}</div>}
+              {publishError && <div role="alert" data-testid="course-publish-error" style={{ marginTop: 12, fontSize: 11.5, color: T.dangerText, lineHeight: '17px' }}>{publishError}</div>}
               <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
                 <Btn variant="ghost" onClick={() => { setConfirm(false); setPublishError(''); }}>취소</Btn>
                 <div style={{ flex: 1 }}><Btn variant="primary" full disabled={publishBusy} networkAction testId="course-publish-confirm" onClick={publish}>{publishBusy ? '공개하는 중...' : '공개할게요'}</Btn></div>
