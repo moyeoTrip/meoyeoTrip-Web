@@ -20,7 +20,7 @@ const FEED_WRITE_STEPS = [
   // 제목만 「대표 사진을 골라요」라 고를 수 없는 것을 고르라고 말하고 있었다 (QA WRITE-010).
   // 순서 바꾸기도 만들지 않는다 — 고른 순서가 곧 순서다.
   { step: 2, label: 'STEP 2 · 사진 선택', title: '사진을 골라요', helper: '최대 10장까지, 고른 순서대로 보여요.' },
-  { step: 3, label: 'STEP 3 · 사진 & 메모', title: '여행 어땠어요?', helper: '어떤 여행이었는지 한 줄만 남겨주세요.' },
+  { step: 3, label: 'STEP 3 · 사진 & 메모', title: '여행 어땠어요?', helper: '어떤 여행이었는지 한 줄만 남겨 주세요.' },
   // STEP 4 의 설명은 **고른 공개 범위를 따라간다**. 예전에는 「친구에게만 공개…」로 고정이라
   // 전체공개·나만 보기를 골라도 「친구에게만 공개」라고 적혔다 — 공개 범위를 잘못 알려 주는 문장이라
   // 단순한 문구 문제가 아니다 (QA WRITE-019 · WRITE-021).
@@ -157,7 +157,7 @@ function FeedWriteMemoCard({ title = '', value = '', onChangeTitle, onChange }) 
           같은 카드의 본문은 이미 세어 보여 주고 있어 두 입력이 서로 다르게 굴었다. */}
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
         <div style={{ fontSize: 11.5, fontWeight: 900, color: T.text500 }}>제목</div>
-        <div data-testid="feed-write-title-count" style={{ fontSize: 11, color: titleOver ? T.danger : T.text400, fontVariantNumeric: 'tabular-nums' }}>
+        <div data-testid="feed-write-title-count" style={{ fontSize: 11, color: titleOver ? T.dangerText : T.text500, fontVariantNumeric: 'tabular-nums' }}>
           {titleLength} / {FEED_TITLE_LIMIT}{titleOver ? ` · ${titleLength - FEED_TITLE_LIMIT}자 넘었어요` : ''}
         </div>
       </div>
@@ -176,10 +176,10 @@ function FeedWriteMemoCard({ title = '', value = '', onChangeTitle, onChange }) 
         value={value}
         maxLength={bodyLimit}
         onChange={(event) => onChange?.(event.target.value)}
-        placeholder="여행 어땠는지 한 줄 남겨주세요."
+        placeholder="여행 어땠는지 한 줄 남겨 주세요."
         style={{ width: '100%', minHeight: 66, resize: 'vertical', border: 0, outline: 'none', background: 'transparent', fontSize: 14, lineHeight: '22px', color: T.text900, fontFamily: T.fontStack, padding: 0 }}
       />
-      <div style={{ fontSize: 11, color: T.text400, textAlign: 'right', marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{used} / {FEED_BODY_LIMIT.toLocaleString('ko-KR')}</div>
+      <div style={{ fontSize: 11, color: T.text500, textAlign: 'right', marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{used} / {FEED_BODY_LIMIT.toLocaleString('ko-KR')}</div>
     </FeedWriteCard>
   );
 }
@@ -274,9 +274,7 @@ function FeedWriteMembersCard({ companions }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {companions.map((mate) => (
           <div key={mate.userId} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px 6px 6px', borderRadius: 999, background: T.bgSubtle }}>
-            {mate.profileImageUrl
-              ? <img src={mate.profileImageUrl} alt="" style={{ width: 24, height: 24, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-              : <span style={{ width: 24, height: 24, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={13} color={T.primary600}/></span>}
+            <ProfileAvatar src={mate.profileImageUrl} nickname={mate.nickname} size={24}/>
             <div style={{ fontSize: 12, fontWeight: 600, color: T.text700 }}>{mate.nickname}</div>
           </div>
         ))}
@@ -430,7 +428,7 @@ function ScreenFeedWrite({ step = 3 }) {
   // 한 화면 안에서 서로 다른 말을 하지 않는다 (QA WRITE-019 · WRITE-021).
   const visibilityHelper = [
     (FEED_VISIBILITY_OPTIONS.find((option) => option.id === visibility) || FEED_VISIBILITY_OPTIONS[1]).hint,
-    `${feed.route ? '경로와 멤버' : '멤버'} 정보를 함께 보여줘요.`,
+    `${feed.route ? '경로와 멤버' : '멤버'} 정보를 함께 보여 줘요.`,
   ].join(' ');
   // 지도를 그릴 경로가 없으면 「경로」가 들어 있다고 말하지 않는다 (QA A-24).
   const reviewHelper = `${feed.route ? '사진, 경로, 멤버가' : '사진과 멤버가'} 한 장의 피드처럼 구성됐어요.`;
@@ -489,9 +487,9 @@ function ScreenFeedWrite({ step = 3 }) {
     if (!canPublish) {
       // 왜 못 누르는지 말해준다 — 조용히 아무 일도 안 하면 고친 게 아니다.
       setError(!roomId
-        ? '기록할 여행을 먼저 골라주세요.'
+        ? '기록할 여행을 먼저 골라 주세요.'
         : (photos.length === 0
-          ? '사진을 한 장 이상 골라주세요.'
+          ? '사진을 한 장 이상 골라 주세요.'
           : (feedBothEmpty
             ? '제목이나 내용 중 하나는 써 주세요.'
             : `제목이 ${FEED_TITLE_LIMIT}자를 넘었어요. 먼저 줄여 주세요.`)));
@@ -568,7 +566,7 @@ function ScreenFeedWrite({ step = 3 }) {
               <FeedWriteMetaCard course={feed.course} route={feed.route} companions={feed.companions} visibility={visibility}/>
             </>
           )}
-          {error && <div role="alert" style={{ fontSize: 12, color: T.danger, marginTop: 4 }}>{error}</div>}
+          {error && <div role="alert" style={{ fontSize: 12, color: T.dangerText, marginTop: 4 }}>{error}</div>}
         </div>
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '12px 20px 32px', background: T.bgBase, borderTop: `1px solid ${T.line100}`, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {tripBlockingReason && <div role="status" data-testid="feed-write-trip-reason" style={{ width: '100%', fontSize: 12, lineHeight: '18px', color: T.text500 }}>{tripBlockingReason}</div>}
@@ -625,7 +623,7 @@ function ScreenDex() {
               <div style={{ fontSize: 15, color: T.text500, fontWeight: 500 }}>마리</div>
               {/* 정렬은 서버가 최근 동행 순으로 고정해 준다 — 고를 수 있는 것처럼 보이지 않게
                   「순」 대신 **설명**으로 적는다 (W-92). 정렬 API 가 생기면 여기에 컨트롤을 둔다. */}
-              <div style={{ marginLeft: 'auto', fontSize: 11, color: T.text400 }}>최근에 함께 간 순서로 보여드려요</div>
+              <div style={{ marginLeft: 'auto', fontSize: 11, color: T.text500 }}>최근에 함께 간 순서로 보여 드려요</div>
             </div>
           </div>
           <div style={{ padding: 16, overflow: 'auto', maxHeight: 560 }}>
@@ -642,19 +640,17 @@ function ScreenDex() {
                     style={{ background: T.bgBase, borderRadius: 14, padding: 10, border: `1px solid ${T.line100}`, position: 'relative', cursor: 'pointer' }}>
                     {companion.tripCount >= 2 && <div style={{ position: 'absolute', top: 6, right: 6, padding: '1px 5px', borderRadius: 4, background: T.primary100, color: T.primary700, fontSize: 9, fontWeight: 700 }}>{companion.tripCount}×</div>}
                     <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 0' }}>
-                      {companion.profileImageUrl
-                        ? <img src={companion.profileImageUrl} alt="" style={{ width: 56, height: 56, borderRadius: 999, objectFit: 'cover', background: T.primary50 }}/>
-                        : <span style={{ width: 56, height: 56, borderRadius: 999, background: T.primary50, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={26} color={T.primary600}/></span>}
+                      <ProfileAvatar src={companion.profileImageUrl} nickname={companion.nickname} size={56}/>
                     </div>
                     <div style={{ fontSize: 11, fontWeight: 600, textAlign: 'center', lineHeight: 1.3, marginTop: 4, height: 28, overflow: 'hidden' }}>{companion.nickname}</div>
                     {/* `latestTripDate` 는 **여행 날짜**지 글을 쓴 시각이 아니다 — 상대 시각으로 바꾸지 않는다
                         (RELATIVE-TIME-CANON 「쓰는 곳에서 뺀 것 · 동행 기록(27 도감)」). 날짜까지만 적는다. */}
-                    <div style={{ fontSize: 10, color: T.text400, textAlign: 'center', marginTop: 2 }}>{window.MoyeoApi.formatDateOnly(companion.latestTripDate)}</div>
+                    <div style={{ fontSize: 10, color: T.text500, textAlign: 'center', marginTop: 2 }}>{window.MoyeoApi.formatDateOnly(companion.latestTripDate)}</div>
                   </div>
                 ))}
               </div>
             )}
-            <div style={{ textAlign: 'center', padding: '20px 0 8px', fontSize: 11, color: T.text400 }}>다음 모임에서 새 친구를 만나보세요 ✨</div>
+            <div style={{ textAlign: 'center', padding: '20px 0 8px', fontSize: 11, color: T.text500 }}>다음 모임에서 새 친구를 만나 보세요 ✨</div>
           </div>
         </div>
       </Phone>
@@ -742,7 +738,6 @@ function ProfileEditBody() {
     setSaving(false);
   };
   // 프로필 이미지가 없으면 닉네임의 동물을 따른다 — 화면마다 동물을 고정하지 않는다(R5).
-  const avatar = window.MoyeoApi?.avatarForNickname?.(profile?.nickname);
   const birthLabel = profile?.birthDate ? profile.birthDate.replaceAll('-', '.') : null;
   // 라벨은 줄어들지 않게 하고 값은 한 줄로 줄인다.
   // 예전에는 둘 다 줄어들 수 있어, **자기소개처럼 긴 값이 들어오면 라벨이
@@ -753,7 +748,7 @@ function ProfileEditBody() {
       <div style={{ fontSize: 14, color: T.text700, flexShrink: 0, whiteSpace: 'nowrap' }}>{label}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1, justifyContent: 'flex-end' }}>
         <div style={{
-          fontSize: 14, color: danger ? T.danger : locked ? T.text400 : T.text900, fontWeight: locked ? 400 : 500,
+          fontSize: 14, color: danger ? T.dangerText : locked ? T.text500 : T.text900, fontWeight: locked ? 400 : 500,
           minWidth: 0, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>{value}</div>
         {locked ? <Icon name="check" size={14} color={T.text400}/> : <Icon name="arrow" size={16} color={T.text400}/>}
@@ -777,14 +772,8 @@ function ProfileEditBody() {
         
         <div style={{ background: T.bgBase, padding: '24px 20px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', borderBottom: `1px solid ${T.line100}` }}>
           <div style={{ position: 'relative' }}>
-            {profile?.profileImageUrl
-              ? <img src={profile.profileImageUrl} alt="" style={{ width: 96, height: 96, borderRadius: 999, objectFit: 'cover', background: T.primary100 }}/>
-              : avatar?.kind
-                ? <AnimalAvatar kind={avatar.kind} size={96} bg={T.primary100}/>
-                : avatar?.emoji
-                  ? <span aria-hidden="true" style={{ width: 96, height: 96, borderRadius: 999, background: T.primary100, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 54, lineHeight: 1 }}>{avatar.emoji}</span>
-                  : <span style={{ width: 96, height: 96, borderRadius: 999, background: T.primary100, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="user" size={44} color={T.primary600}/></span>}
-            {/* 자물쇠 배지와 "바꿀 수 없어요" 경고를 두지 않는다 — 아래 비공개 정보의
+            <ProfileAvatar src={profile?.profileImageUrl} nickname={profile?.nickname} size={96} bg={T.primary100}/>
+            {/* 자물쇠 배지와 "바꿀 수 없어요" 경고를 두지 않는다 — 아래 공개 프로필의
                 `닉네임`·`캐릭터` 줄에 잠금 표시로 이미 있다 (기획 28 과 같다). */}
           </div>
           <div style={{ fontSize: 17, fontWeight: 700, marginTop: 12 }}>{profile?.nickname || ''}</div>
@@ -792,6 +781,8 @@ function ProfileEditBody() {
 
         <div style={{ fontSize: 11, fontWeight: 600, color: T.text500, padding: '20px 20px 8px', letterSpacing: 0.5 }}>공개 프로필</div>
         <div style={{ background: T.bgBase }}>
+          <Row label="닉네임" value={profile?.nickname || ''} locked/>
+          <Row label="캐릭터" value="고정됨" locked/>
           <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.line100}` }}>
             <div style={{ fontSize: 14, color: T.text700, marginBottom: 8 }}>자기소개</div>
             <textarea
@@ -800,11 +791,11 @@ function ProfileEditBody() {
               value={intro}
               disabled={!profile}
               onChange={(event) => setIntro(event.target.value)}
-              placeholder="어떤 여행을 좋아하는지 한두 줄로 적어보세요."
+              placeholder="어떤 여행을 좋아하는지 한두 줄로 적어 보세요."
               style={{ width: '100%', minHeight: 74, resize: 'none', boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${introOver ? T.danger : T.line200}`, padding: 12, fontSize: 13, lineHeight: '20px', color: T.text900, background: T.bgRaised, fontFamily: T.fontStack, outline: 'none' }}
             />
             {/* 넘친 글자는 자르지 않는다 — 넘친 만큼을 적고 저장을 잠근다. */}
-            <div data-testid="profile-edit-introduction-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: introOver ? T.danger : T.text400, fontVariantNumeric: 'tabular-nums' }}>{intro.length}/{PROFILE_INTRO_LIMIT}{introOver ? ` · ${intro.length - PROFILE_INTRO_LIMIT}자 넘었어요` : ''}</div>
+            <div data-testid="profile-edit-introduction-count" style={{ textAlign: 'right', marginTop: 6, fontSize: 11, color: introOver ? T.dangerText : T.text500, fontVariantNumeric: 'tabular-nums' }}>{intro.length}/{PROFILE_INTRO_LIMIT}{introOver ? ` · ${intro.length - PROFILE_INTRO_LIMIT}자 넘었어요` : ''}</div>
           </div>
           {/* 여행 스타일과 관심 지역은 가입(06-1)과 동일하게 한 블록에서 함께 조회·수정한다.
               블록(칩·+추가 포함)을 탭하면 여행 취향 편집 Bottom Sheet(28-1)가 열린다. */}
@@ -836,16 +827,14 @@ function ProfileEditBody() {
 
         <div style={{ fontSize: 11, fontWeight: 600, color: T.text500, padding: '20px 20px 8px', letterSpacing: 0.5 }}>비공개 정보</div>
         <div style={{ background: T.bgBase }}>
-          <Row label="닉네임" value={profile?.nickname || ''} locked/>
-          <Row label="캐릭터" value="고정됨" locked/>
-          {/* 생년월일·성별은 서버가 받는 값인데 보여주기만 했다 (W-33). 가입 05 와 같은 피커를 쓴다. */}
-          <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.line100}` }}>
+          {/* 생년월일·성별은 가입 뒤에 바꿀 수 없다(보안 K-04). 비어 있을 때만 한 번 채운다. */}
+          {!profile || profile.birthDate ? <Row label="생년월일" value={birthLabel || ''} locked/> : <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.line100}` }}>
             <div style={{ fontSize: 14, color: T.text700, marginBottom: 8 }}>생년월일</div>
             {window.KoreanBirthDatePicker
               ? <window.KoreanBirthDatePicker value={birthDate} onChange={setBirthDate}/>
-              : <div style={{ fontSize: 13, color: T.text500 }}>{birthLabel || ''}</div>}
-          </div>
-          <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.line100}` }}>
+              : null}
+          </div>}
+          {!profile || profile.gender ? <Row label="성별" value={{ M: '남성', F: '여성', N: '선택 안 함' }[profile?.gender] || ''} locked/> : <div style={{ padding: '14px 20px', borderBottom: `1px solid ${T.line100}` }}>
             <div style={{ fontSize: 14, color: T.text700, marginBottom: 8 }}>성별</div>
             <div style={{ display: 'flex', gap: 8 }}>
               {[['M', '남성'], ['F', '여성'], ['N', '선택 안 함']].map(([id, label]) => (
@@ -859,10 +848,11 @@ function ProfileEditBody() {
                 >{label}</button>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
+        <p data-testid="profile-edit-locked-hint" style={{ margin: 0, padding: '12px 20px 0', fontSize: 11.5, lineHeight: '18px', color: T.text500 }}>생년월일과 성별은 공개 프로필에 표시되지 않아요.<br/>생년월일과 성별은 한 번 정하면 바꿀 수 없어요. 잘못 입력했다면 문의해 주세요.</p>
         <div style={{ padding: '12px 20px 28px', textAlign: 'center' }}>
-          {saveError && <div role="alert" data-testid="profile-edit-error" style={{ fontSize: 12, color: T.danger }}>{saveError}</div>}
+          {saveError && <div role="alert" data-testid="profile-edit-error" style={{ fontSize: 12, color: T.dangerText }}>{saveError}</div>}
           {saved && !saveError && <div role="status" data-testid="profile-edit-saved" style={{ fontSize: 12, color: T.text500 }}>저장했어요.</div>}
         </div>
       </div>
@@ -926,7 +916,7 @@ function ScreenProfileTasteEdit() {
       nav.back();
     } catch (requestError) {
       setSaving(false);
-      setSaveError(window.userFacingError(requestError, '저장하지 못했어요. 잠시 후 다시 시도해주세요.'));
+      setSaveError(window.userFacingError(requestError, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     }
   };
   const canSave = serverMode && styleIds.length > 0 && regionIds.length > 0 && !saving;
@@ -954,12 +944,12 @@ function ScreenProfileTasteEdit() {
           <div style={{ fontSize: 17, fontWeight: 700 }}>여행 취향 편집</div>
           <div style={{ fontSize: 12, color: T.text500, marginTop: 4 }}>여행 스타일과 관심 지역은 함께 저장돼요.</div>
 
-          <div style={{ fontSize: 13, fontWeight: 500, color: T.text700, margin: '18px 0 10px' }}>여행 스타일 <span style={{ color: T.danger }}>*</span> <span style={{ color: T.text500, fontWeight: 400 }}>· 1개 이상</span></div>
+          <div style={{ fontSize: 13, fontWeight: 500, color: T.text700, margin: '18px 0 10px' }}>여행 스타일 <span style={{ color: T.dangerText }}>*</span> <span style={{ color: T.text500, fontWeight: 400 }}>· 1개 이상</span></div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {serverMode && serverOptions.travelStyles.map((style) => chip(style.label, styleIds.includes(style.id), () => toggleId(styleIds, setStyleIds, style.id), "taste-edit-style-" + style.label))}
           </div>
 
-          <div style={{ fontSize: 13, fontWeight: 500, color: T.text700, margin: '18px 0 10px' }}>관심 지역 <span style={{ color: T.danger }}>*</span> <span style={{ color: T.text500, fontWeight: 400 }}>· 경북 안에서 1곳 이상</span></div>
+          <div style={{ fontSize: 13, fontWeight: 500, color: T.text700, margin: '18px 0 10px' }}>관심 지역 <span style={{ color: T.dangerText }}>*</span> <span style={{ color: T.text500, fontWeight: 400 }}>· 경북 안에서 1곳 이상</span></div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 132, overflow: 'auto' }}>
             {serverMode && serverOptions.interestedRegions.map((region) => chip(region.signguName, regionIds.includes(region.id), () => toggleId(regionIds, setRegionIds, region.id), "taste-edit-region-" + region.signguName))}
           </div>
@@ -971,7 +961,7 @@ function ScreenProfileTasteEdit() {
             )}
             {serverMode && `여행 스타일 ${styleIds.length}개 · 관심 지역 ${regionIds.length}곳 선택`}
           </div>
-          {saveError && <div role="alert" style={{ fontSize: 12, color: T.danger, textAlign: 'center', marginBottom: 10 }}>{saveError}</div>}
+          {saveError && <div role="alert" style={{ fontSize: 12, color: T.dangerText, textAlign: 'center', marginBottom: 10 }}>{saveError}</div>}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button type="button" data-testid="taste-edit-cancel" onClick={() => nav.back()} style={{ width: 72, height: 52, border: 0, background: 'transparent', fontSize: 14, fontWeight: 600, color: T.text700, fontFamily: T.fontStack, cursor: 'pointer' }}>취소</button>
             <div style={{ flex: 1 }}><Btn variant="primary" full disabled={!canSave} onClick={saveServer} testId="taste-edit-save">{saving ? '저장 중...' : '저장'}</Btn></div>
@@ -992,8 +982,8 @@ function ScreenSettings() {
   const Row = ({ label, value, danger, sub, onClick, testId }) => (
     <button type="button" data-testid={testId} onClick={onClick} style={{ width: '100%', minHeight: sub ? 64 : 58, padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 0, borderBottom: rowBorder, background: 'transparent', textAlign: 'left', fontFamily: T.fontStack, cursor: onClick ? 'pointer' : 'default' }}>
       <div>
-        <div style={{ fontSize: 14, fontWeight: 800, color: danger ? T.danger : T.text900 }}>{label}</div>
-        {sub && <div style={{ fontSize: 11, color: danger ? T.danger : T.text500, opacity: danger ? 0.72 : 1, marginTop: 2, fontWeight: 650 }}>{sub}</div>}
+        <div style={{ fontSize: 14, fontWeight: 800, color: danger ? T.dangerText : T.text900 }}>{label}</div>
+        {sub && <div style={{ fontSize: 11, color: danger ? T.dangerText : T.text500, marginTop: 2, fontWeight: 650 }}>{sub}</div>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {value && <div style={{ fontSize: 12, color: T.text500, fontWeight: 700 }}>{value}</div>}
@@ -1148,7 +1138,7 @@ function ScreenSettings() {
     // 예전 문구는 "고객센터로 이어져요" 였는데 고객센터는 존재하지 않는 개념이다.
     contact: {
       title: '문의하기',
-      body: '버그 제보나 기능 제안은 GitHub 이슈로, 그 밖의 문의는 이메일로 보내주세요.',
+      body: '버그 제보나 기능 제안은 GitHub 이슈로, 그 밖의 문의는 이메일로 보내 주세요.',
       links: [
         { label: 'GitHub 이슈로 문의', href: MOYEO_CONTACT.issuesUrl, testId: 'settings-contact-issues' },
         { label: '이메일로 문의', href: `mailto:${MOYEO_CONTACT.email}`, testId: 'settings-contact-email' },
@@ -1195,7 +1185,7 @@ function ScreenSettings() {
         <div style={{ paddingTop: 14, paddingBottom: 34 }}>
         <Section title="알림">
           {notifSaveError && (
-            <div role="alert" data-testid="settings-notif-error" style={{ margin: '0 20px 8px', padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, fontSize: 12, lineHeight: '18px', color: T.danger }}>{notifSaveError}</div>
+            <div role="alert" data-testid="settings-notif-error" style={{ margin: '0 20px 8px', padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.danger}`, fontSize: 12, lineHeight: '18px', color: T.dangerText }}>{notifSaveError}</div>
           )}
           {/* 채팅 메시지는 **브라우저 권한**이라 서버 조회와 무관하다 — 그대로 둔다. */}
           <ToggleRow label="채팅 메시지" on={notificationsEnabled || !pushBlocked} sub={pushBlocked ? pushBlockedCopy[pushStatus] : undefined} onClick={enableNotifications}/>
@@ -1212,7 +1202,7 @@ function ScreenSettings() {
           )}
           {serverProfile && (
             <>
-              <ToggleRow label="모집 마감 임박" on={serverProfile.recruitmentDeadlineEnabled} sub="D-3부터 알려드려요" onClick={() => saveNotificationFlags({ recruitmentDeadlineEnabled: !serverProfile.recruitmentDeadlineEnabled })}/>
+              <ToggleRow label="모집 마감 임박" on={serverProfile.recruitmentDeadlineEnabled} sub="D-3부터 알려 드려요" onClick={() => saveNotificationFlags({ recruitmentDeadlineEnabled: !serverProfile.recruitmentDeadlineEnabled })}/>
               <ToggleRow label="친구 신청·피드 반응" on={serverProfile.socialActivityEnabled} onClick={() => saveNotificationFlags({ socialActivityEnabled: !serverProfile.socialActivityEnabled })}/>
               <ToggleRow label="마케팅 알림" on={serverProfile.marketingEnabled} sub="이벤트·새 코스 소개" onClick={() => saveNotificationFlags({ marketingEnabled: !serverProfile.marketingEnabled })}/>
             </>
@@ -1372,7 +1362,7 @@ function ScreenAuthMethods() {
         <div style={{ padding: '22px 18px 40px' }}>
           {/* 29-5 계정 연결. 안드로이드 MyMenuScreens · iOS MyView 와 **글자 그대로** 같은 문구를 쓴다
               (ATTACH-COMPOSER-CANON §6-1 — 웹만 다른 문장을 쓰고 있었다). */}
-          <p style={{ margin: '0 2px 18px', color: T.text500, fontSize: 13, lineHeight: 1.55 }}>어느 방법으로든 같은 계정으로 들어와요. 하나를 더 연결해두면 한쪽을 못 쓰게 돼도 들어올 수 있어요.</p>
+          <p style={{ margin: '0 2px 18px', color: T.text500, fontSize: 13, lineHeight: 1.55 }}>어느 방법으로든 같은 계정으로 들어와요. 하나를 더 연결해 두면 한쪽을 못 쓰게 돼도 들어올 수 있어요.</p>
           <div style={{ display: 'grid', gap: 12 }}>
             {rows.map((item) => {
               // null = 아직 모른다(조회 실패). 모르는 상태를 「연결되지 않음」으로 단정하지 않는다.
@@ -1410,7 +1400,7 @@ function ScreenAuthMethods() {
               마지막 하나 남은 로그인 방식은 끊을 수 없어요. 계정을 아예 지우려면 설정에서 탈퇴해 주세요.
             </div>
           </div>
-          <div role="status" style={{ minHeight: 20, marginTop: 14, color: error ? T.danger : T.text500, fontSize: 12, textAlign: 'center' }}>{error}</div>
+          <div role="status" style={{ minHeight: 20, marginTop: 14, color: error ? T.dangerText : T.text500, fontSize: 12, textAlign: 'center' }}>{error}</div>
           {providers === null && (
             <div style={{ textAlign: 'center', marginTop: 6 }}>
               <button type="button" data-testid="auth-methods-retry" onClick={() => setReloadKey((key) => key + 1)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${T.line200}`, background: T.bgBase, color: T.primary600, fontSize: 13, fontWeight: 800, fontFamily: T.fontStack, cursor: 'pointer' }}>다시 시도</button>
@@ -1791,7 +1781,7 @@ function ScreenPublicProfile({ initialFlipped = false }) {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   {subject.profileImageUrl
-                    ? <img src={subject.profileImageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
+                    ? <CachedImage src={subject.profileImageUrl} alt="" fallback={<ProfileCardAvatar nickname={subject.nickname} fallbackKind={subject.kind}/>} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
                     : <ProfileCardAvatar nickname={subject.nickname} fallbackKind={subject.kind}/>}
                   <ProfileCardFoil x={tilt.x} y={tilt.y} shine={tilt.shine} phase={tilt.phase}/>
                 </div>
@@ -1982,7 +1972,7 @@ function ScreenPublicProfile({ initialFlipped = false }) {
             </div>
           )}
         </div>
-        {requestError && <div role="alert" style={{ fontSize: 11.5, color: T.danger, padding: '0 20px 20px', textAlign: 'center' }}>{requestError}</div>}
+        {requestError && <div role="alert" style={{ fontSize: 11.5, color: T.dangerText, padding: '0 20px 20px', textAlign: 'center' }}>{requestError}</div>}
       </div>
     </Phone>
   );
